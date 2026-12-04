@@ -51,7 +51,7 @@ test('write from the circle forks safely and unapplied new writing recovers afte
 test('generating at an earlier cursor preserves the original branch and supports undo', async ({ page }) => {
   await ready(page); const main = await page.locator('#branch-select').inputValue();
   await cursor(page).focus(); await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
-  await page.getByRole('button', { name: 'Generate next ↗ (offline sample)', exact: true }).click();
+  await page.getByRole('button', { name: 'Demo sample (not AI)', exact: true }).click();
   await expect(page.locator('#run-status')).toContainText('Sample added'); await saved(page);
   await expect(page.getByRole('textbox', { name: 'PASSAGE 1', exact: true })).toHaveValue('Elara');
   await expect(page.locator('#paragraphs textarea')).toHaveCount(2);

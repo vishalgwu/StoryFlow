@@ -1,5 +1,7 @@
 import { validateContext } from './memory.js';
 
+const normalizeProse = text => text.toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 export class Generation {
   constructor(editor) { this.editor = editor; this.operation = null; }
   begin(context = null) {
@@ -21,6 +23,9 @@ export class Generation {
       operation.status = 'stale'; return false;
     }
     if (!operation.text.trim()) { operation.status = 'failed'; return false; }
+    if (p.paragraphs.some(paragraph => normalizeProse(paragraph.text) === normalizeProse(operation.text))) {
+      operation.status = 'failed'; throw new Error('This output repeats an existing passage. Nothing was added to your story.');
+    }
     this.editor.append(operation.text, 'offline', operation.id, operation.context);
     operation.status = 'complete'; return true;
   }
@@ -29,8 +34,8 @@ export class Generation {
 export function offlineSample(context = null, draft = null) {
   const prose = draft ? draft.paragraphs.map(p => p.text).join('\n') : (context?.included || []).map(f => f.claim).join('\n');
   if (!prose.trim()) throw new Error('Write an opening passage first. Offline samples cannot turn instructions into a story; a live AI provider is not connected.');
-  const ignored = new Set('The A An She He They It I When Then After Before Every Tonight At In On But And No There This That With As Once'.split(' '));
-  const name = (prose.match(/\b[A-Z][a-z]{2,}\b/g) || []).find(word => !ignored.has(word)) || 'The traveler';
+  // Demo prose uses a fixed role, never guessed names from the writer or earlier samples.
+  const name = '{actor}';
   const candidates = [
     `${name} paused at the threshold. Beyond it, footsteps stopped just as suddenly. Someone on the other side was waiting for the first word.`,
     `${name} unfolded the note a second time. Between the ordinary lines was a mark that had not been there before. Leaving now would mean never learning who had put it there.`,
@@ -41,9 +46,10 @@ export function offlineSample(context = null, draft = null) {
     `By morning, the message had disappeared. ${name} searched the place where it had been left, finding only a torn corner caught beneath a loose board. There was still one word to read.`,
     `${name} placed the sealed envelope on the table. Nobody reached for it. Outside, a departing engine gave them a reason to hurry, but opening it meant accepting what came next.`
   ];
-  const normalize = text => text.replace(/\s+/g, ' ').trim();
-  const existing = normalize(prose);
-  const text = candidates.find(candidate => !existing.includes(normalize(candidate)));
+  const existing = normalizeProse(prose);
+  // Match the invariant parts so older Mara/Beyond/name variants also count as used.
+  const template = candidates.find(candidate => !candidate.split('{actor}').filter(Boolean).every(part => existing.includes(normalizeProse(part))));
+  const text = template?.replaceAll('{actor}', 'The traveler');
   if (!text) throw new Error('All local sample templates have been used in this draft. Continue writing manually. A live AI provider is needed for open-ended generation.');
   return text;
 }

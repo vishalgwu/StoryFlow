@@ -1,3 +1,11 @@
+# v0.7.1: reported jungle-story regression
+
+`npm run check`: 68 Node tests and 30 evaluation cases. Browser suite: 51 scenarios against the packaged app, including the exact lowercase rescue opening, an old Beyond template, unchanged original writing, clipped accessible fields, and one copy of the passage when selecting the rendered canvas.
+
+Template identity is independent of actor substitutions and ignores case, whitespace, and punctuation. A second identical full passage is rejected before a revision is created. Generation, cancellation, stale ownership, memory provenance, save failures, new-story switching, and accessibility checks remain covered. No existing story records are modified by the release. Live AI remains unconfigured and unimplemented; demo samples do not satisfy plot-following continuation.
+
+---
+
 # v0.7.0: story library and sample repetition
 
 The editor now exposes a blank New story action and a saved-story selector. One IndexedDB transaction writes the per-story session, library index, and active session; switching first waits for the current save and activates only after the next session commits. Existing active records migrate into the library without changing the database version. The 50-story cap and quota failures preserve existing records. Each story uses the existing schema-v4 workspace and format-v2 recovery record.

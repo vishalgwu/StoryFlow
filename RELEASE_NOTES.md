@@ -1,3 +1,13 @@
+# v0.7.1 — prevent renamed template repetition
+
+The reported lowercase helicopter-rescue opening exposed two flaws: earlier sample text became input to name guessing (so Beyond became a character), and deduplication compared fully rendered paragraphs (so renamed copies replayed). Samples now use a fixed fictional role and detect used template fragments regardless of actor, case, whitespace, or punctuation. An identical complete passage cannot be automatically appended again. Existing drafts are preserved.
+
+The action is now **Demo sample (not AI)**, with an adjacent **AI continuation unavailable** notice. This removes the misleading Generate next label. The app has no live model provider and this release does not provide intelligent story continuation.
+
+Regression coverage includes the exact reported opening and old Beyond/Mara variants, duplicate-append rejection, and visual/copy checks for one rendered passage.
+
+---
+
 # v0.7.0 — new stories and honest offline samples
 
 - Visible **+ New story** creates a blank draft; **Your stories** opens previously saved stories. Story sessions retain branches, memory, reviews, and partial samples. Existing active drafts enter the library automatically.

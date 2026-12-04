@@ -15,11 +15,34 @@ function proposal(editor, updates = {}) {
 }
 const accept = (editor, factId, updates = {}) => editor.updateFact(factId, updates, 'accepted');
 
-test('offline samples follow the captured draft name and exhaust without repeating prose', () => {
+test('reported lowercase jungle story never promotes Beyond to a name or reuses renamed templates', () => {
+  const draft = { paragraphs: [{ text: 'one man at night was dropn by helicopter to rescuse a boy who lost in the junglee. and after the half hour he found lion is infornt of him' }] };
+  const first = offlineSample(null, draft);
+  assert.match(first, /^The traveler paused/);
+  draft.paragraphs.push({ text: first });
+  const second = offlineSample(null, draft);
+  assert.match(second, /^The traveler unfolded/);
+  assert.ok(!second.includes('Beyond paused'));
+  draft.paragraphs.push({ text: first.replace('The traveler', 'Beyond') });
+  assert.equal(offlineSample(null, draft), second);
+  draft.paragraphs.push({ text: second.replace('The traveler', 'Mara').toUpperCase().replaceAll('.', '!') });
+  assert.match(offlineSample(null, draft), /^A faint knock/);
+});
+
+test('duplicate output cannot append a second copy of a passage', () => {
+  const editor = story('The traveler paused at the threshold.');
+  const generation = new Generation(editor), operation = generation.begin();
+  operation.text = 'THE TRAVELER paused at the threshold! ';
+  const before = editor.workspace;
+  assert.throws(() => generation.finish(operation), /repeats an existing passage/);
+  assert.equal(operation.status, 'failed'); assert.deepEqual(editor.workspace, before);
+});
+
+test('offline demos use a fixed role and exhaust without repeating templates', () => {
   const editor = story('Nora crossed the desert to find a missing map.');
   const generation = new Generation(editor), operation = generation.begin();
   editor.edit('Changed later', editor.project.paragraphs.map(p => ({ ...p, text: 'Elara waited.' })));
-  assert.match(offlineSample(null, operation.draft), /^Nora /);
+  assert.match(offlineSample(null, operation.draft), /^The traveler /);
   const draft = operation.draft, samples = new Set();
   for (let i = 0; i < 8; i++) {
     const sample = offlineSample(null, draft);
@@ -44,7 +67,7 @@ test('approval enters continuation context; the fixture consumes it with recorde
   validateContext(context, editor.workspace);
   const generation = new Generation(editor), operation = generation.begin(context);
   for await (const chunk of offlineContinuation(operation.context, operation.draft)) operation.text += chunk;
-  assert.match(operation.text, /Elara paused/); assert.ok(!operation.text.includes(context.included[0].claim)); assert.equal(generation.finish(operation), true);
+  assert.match(operation.text, /The traveler paused/); assert.ok(!operation.text.includes(context.included[0].claim)); assert.equal(generation.finish(operation), true);
   assert.deepEqual(editor.workspace.revisions.at(-1).generation.context, context);
 });
 test('editing an approved fact creates a pending version and preserves decision evidence', () => {
