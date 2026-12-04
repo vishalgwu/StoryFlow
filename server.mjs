@@ -2,8 +2,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, extname } from 'node:path';
+import { PUBLIC_ASSETS, SECURITY_HEADERS } from './deployment.mjs';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL(process.env.STORYFLOW_SERVE_DIST === '1' ? './dist/' : '.', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 export const server = createServer(async (request, response) => {
   try {
@@ -11,14 +12,13 @@ export const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
     const relative = file.slice(root.length).replaceAll('\\', '/');
     if (!file.startsWith(root) || relative.startsWith('.') ||
-        !(relative === 'index.html' || relative === 'styles.css' || /^src\/[a-z]+\.js$/.test(relative))) {
+        !PUBLIC_ASSETS.includes(relative)) {
       response.writeHead(404).end('Not found'); return;
     }
     if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405).end(); return; }
     const body = await readFile(file);
     response.writeHead(200, { 'Content-Type': (types[extname(file)] || 'application/octet-stream') + '; charset=utf-8',
-      'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" });
+      'Cache-Control': 'no-store', ...SECURITY_HEADERS });
     response.end(request.method === 'HEAD' ? undefined : body);
   } catch { response.writeHead(404).end('Not found'); }
 });

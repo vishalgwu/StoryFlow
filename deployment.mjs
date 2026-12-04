@@ -1,0 +1,10 @@
+export const PUBLIC_ASSETS = [
+  'index.html', 'styles.css',
+  ...['app', 'canvas', 'cursor', 'domain', 'explorer', 'generation', 'history', 'memory', 'memoryui', 'navigation', 'review', 'reviewui', 'session', 'storage'].map(name => `src/${name}.js`)
+];
+export const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+};

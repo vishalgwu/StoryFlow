@@ -21,6 +21,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: npm run test:browser
+        env:
+          STORYFLOW_SERVE_DIST: "1"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

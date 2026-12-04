@@ -1,3 +1,9 @@
+# v0.6.2 — Vercel deployment package
+
+Adds an explicit static asset build, Vercel build/output/header configuration, deployment-integrity checks, and browser regression checks against the packaged app. No runtime dependencies, provider credentials, database, or story schema changes are introduced. Online generation remains the labelled offline fixture. Export/import is required to move browser-local drafts between localhost and the hosted domain.
+
+---
+
 # v0.6.1 — smoother navigation and writing controls
 
 - Native smooth section navigation, persistent section links, and an active-section indicator.

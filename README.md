@@ -26,7 +26,7 @@ What works now:
 - A streamed offline sample with cancellation, checkpointed partial/stale output, and project/branch/revision ownership checks. Interrupted output is restored as a proposal, never automatically appended.
 - Retryable save errors, preservation of unreadable stored data, and a single-tab editing lock.
 - Bounded continuity review with cited conflicts, approval-only editable patches, undo, branch-local intentional exceptions, checkpoints, and prose-free trace exports.
-- Sixty-four Node regression tests, thirty reproducible evaluation cases, and forty-six automated browser acceptance scenarios, plus a CI workflow. See [verification](VERIFICATION.md) for exact results and environment limits.
+- Sixty-five Node regression tests, thirty reproducible evaluation cases, and forty-six automated browser acceptance scenarios, plus a CI workflow. See [verification](VERIFICATION.md) for exact results and environment limits.
 
 The local preview release gate is complete. Real model integration, visual steering, held-out quality evaluation, writer studies, and manual assistive-technology testing remain open before the intended AI product can be released.
 
@@ -260,6 +260,14 @@ The server is for local development and serves only application assets. It is no
 - Browser storage may be evicted. There is no cross-device sync, hosted backend, service-worker offline reload guarantee, or paid/live model integration.
 - Local extraction does not verify truth or reliably resolve negation, pronouns, aliases, narrative time, or who knows a fact. Writers set those fields. Learned embeddings, model-based extraction, and claims of retrieval/continuity improvement remain future work.
 - Knowledge filtering applies to retrieved memory; recent source prose is still story context and is not semantically redacted. Locking does not override branch, time, or knowledge eligibility. No live model adherence guarantee is claimed.
+
+## Deploy on Vercel
+
+This release is a static, browser-local preview with offline sample generation. It needs no database or AI credentials. `npm run build` creates `dist/` from an explicit 16-file public-asset list; repository files, tests, reports, and environment files are excluded. `vercel.json` selects Other, runs `npm ci` and `npm run build`, serves `dist/`, and applies security and revalidation headers. The localhost server is not deployed.
+
+Import `vishalgwu/StoryFlow` into the intended Vercel team with `main` as the production branch. Test the deployed HTTPS origin before sharing it. GitHub Actions checks the package and runs browser regressions against `dist/` using `STORYFLOW_SERVE_DIST=1`. The same variable can be set locally before `npm start` to inspect the built output.
+
+Drafts are stored in IndexedDB on the current browser origin, not in Vercel. Export from localhost before switching domains and import that backup on the deployed site. Preview URLs and a custom domain have separate storage. Live AI, cloud sync, and accounts remain separate future work.
 
 ## License
 

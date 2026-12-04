@@ -1,3 +1,11 @@
+# v0.6.2: Vercel static deployment
+
+The release package is generated from 16 explicitly allowlisted public assets. A deployment test checks every file against its source, resolves relative module imports, excludes extra files, and checks Vercel security headers against the localhost configuration. The build refuses a linked output directory or non-regular source assets. GitHub browser checks serve the generated package instead of repository source.
+
+`npm run check`: 65 Node tests and the 30-case evaluation. Browser release gate: all 46 scenarios against `dist/`. The online release is additionally checked for root/module responses, security headers, absence of repository/private routes, and browser operation over HTTPS. No inference service or database is provisioned; drafts remain origin-local browser data.
+
+---
+
 # v0.6.1: navigation and motion polish
 
 The review found abrupt anchor jumps, disappearing navigation, fixed-control overlap risk, repeated word/layout work in cursor updates, and an active-section offset conflict. The fixes use native smooth anchor scrolling, sticky navigation, measured dock/footer clearances, cached word nodes, transform-based cursor travel, frame-based drag updates, and elapsed-time edge scrolling. Wheel/touch scrolling is not intercepted.

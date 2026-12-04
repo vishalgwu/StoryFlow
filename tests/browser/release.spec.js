@@ -78,10 +78,10 @@ test('320px reflow and enlarged text retain usable controls and pass accessibili
   await testInfo.attach('continuity-narrow', { body: await page.locator('#continuity').screenshot(), contentType: 'image/png' });
 });
 
-test('release journey preserves original branch, approved memory, repairs and portable recovery without external calls', async ({ page }) => {
+test('release journey preserves original branch, approved memory, repairs and portable recovery without external calls', async ({ page, baseURL }) => {
   const errors = [], external = [];
   page.on('pageerror', error => errors.push(error.message));
-  page.on('request', request => { if (!new URL(request.url()).hostname.match(/^(127\.0\.0\.1|localhost)$/)) external.push(request.url()); });
+  page.on('request', request => { if (new URL(request.url()).origin !== new URL(baseURL).origin) external.push(request.url()); });
   await page.goto('/'); await saved(page); await source(page);
   await page.getByLabel('Branch name', { exact: true }).fill('Release alternative');
   await page.getByRole('button', { name: 'Fork current draft', exact: true }).click(); await saved(page);
