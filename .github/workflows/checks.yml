@@ -18,11 +18,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Verify runner Chrome
+        run: google-chrome --version
       - run: npm run check
       - run: npm run test:browser
         env:
           STORYFLOW_SERVE_DIST: "1"
+          STORYFLOW_BROWSER_CHANNEL: chrome
       - uses: actions/upload-artifact@v7
         if: always()
         with:

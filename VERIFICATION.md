@@ -4,6 +4,8 @@ The editor now exposes a blank New story action and a saved-story selector. One 
 
 Regression coverage includes creating an empty draft, switching back to the prior story, switching after reload, editing guards, failed current saves, failed new-story activation, changed protagonist names, repeated runs producing distinct paragraphs, immutable captured draft input, empty draft errors, and finite sample exhaustion. Browser accessibility/reflow checks include the new library controls. Offline templates do not interpret narrative directions or guarantee semantic continuity.
 
+CI uses the hosted runner's installed Chrome through Playwright's `chrome` channel. The prior Chromium `--with-deps` installation timed out downloading Ubuntu packages before reaching app checks. The runner Chrome version is printed in CI; local and hosted acceptance checks also use Chrome. Browser versions follow the runner image rather than a pinned downloaded Chromium build.
+
 Validation: `npm run check` (66 Node tests and 30 evaluation cases); `npm run test:browser` against the packaged app (50 scenarios across the full suite and a targeted rerun after updating the old stream-failure injection). Hosted smoke checks run against the production URL after deployment.
 
 ---
