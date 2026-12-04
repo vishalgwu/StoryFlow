@@ -27,6 +27,13 @@ test('unconfigured AI is explicit and status never exposes credentials', async (
   await serve({ env }, async url => {
     const config = await (await fetch(url)).text(); assert.ok(!config.includes(env.OPENAI_API_KEY)); assert.ok(!config.includes(code));
   });
+  await serve({ env: { ...env, STORYFLOW_ACCESS_CODE: 'short-test-code' } }, async url => {
+    const config = await (await fetch(url)).json();
+    assert.equal(config.configured, false);
+    assert.deepEqual(config.setupErrors, ['STORYFLOW_ACCESS_CODE must contain 24–512 characters.']);
+    assert.ok(!JSON.stringify(config).includes('short-test-code'));
+    assert.ok(!JSON.stringify(config).includes(env.OPENAI_API_KEY));
+  });
 });
 
 test('unauthorized, cross-origin, oversized and malformed requests never call a model', async () => {

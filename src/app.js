@@ -291,7 +291,7 @@ async function checkAIConnection() {
     const config = await response.json();
     if (typeof config.configured !== 'boolean' || typeof config.model !== 'string') throw new Error('Invalid AI configuration response.');
     aiConnection = config;
-    $('ai-connection').textContent = config.configured ? `OpenAI is configured · ${config.model}. Enter your private studio access code below.` : 'Setup needed: add OPENAI_API_KEY and STORYFLOW_ACCESS_CODE (at least 24 characters) in Vercel, then redeploy. For localhost, use .env.local and restart npm start.';
+    $('ai-connection').textContent = config.configured ? `OpenAI is configured · ${config.model}. Enter your private studio access code below.` : `Setup needed: ${Array.isArray(config.setupErrors) && config.setupErrors.length ? config.setupErrors.join(' ') : 'Add OPENAI_API_KEY and STORYFLOW_ACCESS_CODE (at least 24 characters).'} Update the values in Vercel, then redeploy. For localhost, use .env.local and restart npm start.`;
     $('generation-mode').textContent = config.configured ? 'OpenAI is available in AI writing above. Demo sample still inserts generic practice text.' : 'AI continuation unavailable. Demo sample inserts generic practice text; it does not continue your plot.';
   } catch { aiConnection = null; $('ai-connection').textContent = 'AI connection unavailable. Check the server, then choose Check connection.'; }
   updateControls();

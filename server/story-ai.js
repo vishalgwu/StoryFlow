@@ -30,8 +30,11 @@ export function createStoryHandler({ env = process.env, stream = streamText, pro
   let active = false, nextAllowed = 0;
   return async function storyHandler(req, res) {
     const model = env.OPENAI_MODEL?.trim() || DEFAULT_MODEL;
-    const configured = !!env.OPENAI_API_KEY?.trim() && (env.STORYFLOW_ACCESS_CODE?.length || 0) >= 24 && env.STORYFLOW_ACCESS_CODE.length <= 512;
-    if (req.method === 'GET') return json(res, 200, { configured, model, maxOutputTokens: 2000 });
+    const setupErrors = [];
+    if (!env.OPENAI_API_KEY?.trim()) setupErrors.push('OPENAI_API_KEY is missing or empty.');
+    if ((env.STORYFLOW_ACCESS_CODE?.length || 0) < 24 || env.STORYFLOW_ACCESS_CODE.length > 512) setupErrors.push('STORYFLOW_ACCESS_CODE must contain 24–512 characters.');
+    const configured = setupErrors.length === 0;
+    if (req.method === 'GET') return json(res, 200, { configured, model, maxOutputTokens: 2000, setupErrors });
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return json(res, 405, { error: 'Method not allowed.' }); }
     if (!configured) return json(res, 503, { error: 'AI is not configured. Set OPENAI_API_KEY and STORYFLOW_ACCESS_CODE (at least 24 characters) on the server, then redeploy.' });
     const expected = env.STORYFLOW_ACCESS_CODE;
