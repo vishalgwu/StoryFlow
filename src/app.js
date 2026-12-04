@@ -1,10 +1,10 @@
-import { BranchEditor, parseWorkspace, MAX_WORKSPACE_BYTES } from './history.js';
+import { BranchEditor, createWorkspace, parseWorkspace, MAX_WORKSPACE_BYTES } from './history.js';
 import { createExplorer } from './explorer.js';
 import { createMemoryUI } from './memoryui.js';
 import { createReviewUI } from './reviewui.js';
 import { createCanvas } from './canvas.js';
 import { createNavigation } from './navigation.js';
-import { openStorage, loadSession, saveSession } from './storage.js';
+import { openStorage, loadSession, saveSession, listStories, loadStory } from './storage.js';
 import { snapshot } from './session.js';
 import { Generation, offlineContinuation } from './generation.js';
 
@@ -16,6 +16,7 @@ let explorer;
 let memory;
 let review;
 let canvas;
+let switchingStory = false;
 const showError = (error, source = 'action') => { errorSource = source; $('error').textContent = error.message; $('error').hidden = false; };
 const clearError = () => { errorSource = null; $('error').hidden = true; };
 const savedText = () => working ? 'Recovery checkpoint saved — paragraph not applied' : 'Saved in this browser';
@@ -26,6 +27,9 @@ function updateControls() {
   $('generate').disabled ||= !!working || running;
   $('import').disabled ||= !!working || running || !!review?.controller.active;
   $('new-project').disabled ||= !!working || running || !!review?.controller.active;
+  $('new-story').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !db;
+  $('open-story').disabled = $('new-story').disabled;
+  $('story-select').disabled = $('new-story').disabled;
   $('undo').disabled = !writable || !!working || !editor.undoStack.length;
   $('redo').disabled = !writable || !!working || !editor.redoStack.length;
   $('stop').disabled = !running;
@@ -49,11 +53,11 @@ function changed() {
 }
 async function persist() {
   clearTimeout(timer);
-  if (!writable) return;
+  if (!writable) return false;
   const version = sequence;
   let record;
   try { record = snapshot(editor, working, proposal); }
-  catch (error) { showError(error); return; }
+  catch (error) { showError(error); return false; }
   $('save-status').textContent = 'Saving…';
   // A failed transaction does not poison later retries. Only the latest checkpoint reports success.
   const task = saveQueue.catch(() => {}).then(async () => {
@@ -65,12 +69,46 @@ async function persist() {
     }
   });
   saveQueue = task;
-  try { await task; }
+  try { await task; await refreshStories(); return true; }
   catch (error) {
     if (version !== sequence) return;
     $('save-status').textContent = 'Save failed — export a backup'; $('retry').hidden = !db;
     showError(new Error(error.name === 'QuotaExceededError' ? 'Browser storage is full. Your draft is still open. Export a backup, free storage, then Retry saving.' : error.message), 'storage');
+    return false;
   }
+}
+async function refreshStories() {
+  if (!db) return;
+  const entries = await listStories(db), selected = $('story-select').value;
+  $('story-select').replaceChildren(...entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(entry => {
+    const option = document.createElement('option'); option.value = entry.id;
+    option.textContent = `${entry.title || 'Untitled story'}${entry.id === editor.project.id ? ' · current' : ''}`;
+    return option;
+  }));
+  $('story-select').value = entries.some(e => e.id === selected) ? selected : editor.project.id;
+}
+async function changeStory(id = null) {
+  if ($('new-story').disabled || (id && id === editor.project.id)) return;
+  switchingStory = true; document.querySelector('main').inert = true; updateControls();
+  try {
+    if (!await persist()) throw new Error('The current story could not be saved. It is still open; export a backup before switching.');
+    let next;
+    if (id) next = await loadStory(db, id);
+    else {
+      const nextEditor = new BranchEditor(editor.workspace); nextEditor.replace(createWorkspace({ blank: true }));
+      next = { editor: nextEditor, working: null, proposal: null };
+    }
+    await saveQueue.catch(() => {});
+    await saveSession(db, snapshot(next.editor, next.working, next.proposal));
+    generation.cancel(); editor = next.editor; working = next.working; proposal = next.proposal;
+    generation = new Generation(editor); review.controller.editor = editor;
+    sequence++; dirty = false; clearError(); render(); await refreshStories();
+    $('story-select').value = editor.project.id;
+    $('save-status').textContent = savedText();
+    $('run-status').textContent = id ? 'Saved story opened. Other stories remain in Your stories.' : 'Blank story created. Your previous story is saved in Your stories.';
+  } catch (error) { showError(error); }
+  finally { switchingStory = false; document.querySelector('main').inert = false; updateControls(); }
+  if (!id) { $('title').focus(); $('title').select(); }
 }
 function focusEdit() { document.querySelector('textarea:not([readonly])')?.focus(); }
 function beginEdit(paragraph) {
@@ -169,10 +207,11 @@ $('export').onclick = () => {
 };
 $('export-edit').onclick = () => { if (working) download(working.text, 'storyflow-paragraph-edit.txt', 'text/plain'); };
 $('import').onclick = () => { $('file').value = ''; $('file').click(); };
-$('new-project').onclick = () => {
+$('new-story').onclick = () => changeStory();
+$('open-story').onclick = () => changeStory($('story-select').value);
+$('new-project').onclick = async () => {
   if (!writable || working || running || review.controller.active || !confirm('Start a new project? Export the current project first to keep an independent backup. Undo can restore it until your next edit or branch change.')) return;
-  editor.replace(new BranchEditor().workspace); render(); changed();
-  $('run-status').textContent = 'New project started. Undo restores the previous project until your next change.';
+  await changeStory();
 };
 $('file').onchange = async () => {
   const file = $('file').files[0]; if (!file || !writable || working || running || review.controller.active) return;
@@ -194,7 +233,7 @@ $('generate').onclick = async () => {
     if (!canvas.atEnd()) canvas.prepare();
     const context = memory.prepare();
     if (context.status === 'blocked') throw new Error(`Required instructions and locked facts need ${context.requiredTokens} estimated input tokens. Increase the memory context budget or explicitly unlock a rule. No sample started.`);
-    operation = generation.begin(context);
+    operation = generation.begin(context); clearError();
   } catch (error) { showError(error); return; }
   proposal = { id: operation.id, projectId: operation.projectId, branchId: operation.branchId, text: '', status: 'running', context: operation.context };
   running = true; renderProposal(); changed();
@@ -202,7 +241,7 @@ $('generate').onclick = async () => {
   await persist();
   let chunks = 0;
   try {
-    for await (const chunk of offlineContinuation(operation.context)) {
+    for await (const chunk of offlineContinuation(operation.context, operation.draft)) {
       if (operation.status !== 'running') break;
       operation.text += chunk; proposal.text = operation.text; renderProposal();
       dirty = true; sequence++;
@@ -230,6 +269,7 @@ $('download-partial').onclick = () => download(proposal?.text || '', 'storyflow-
 $('sample-context').onclick = () => { if (proposal?.context) memory.showContext(proposal.context); };
 addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
 addEventListener('keydown', event => {
+  if (switchingStory) return;
   if (!(event.ctrlKey || event.metaKey)) return;
   if (event.key.toLowerCase() === 's' && writable) { event.preventDefault(); if (applyEdit()) persist(); }
   const textEditing = ['INPUT', 'TEXTAREA'].includes(event.target.tagName) && !event.target.readOnly;
@@ -259,6 +299,7 @@ async function openEditor(hasLock) {
     onMutation: () => { render(); changed(); }, onBeginWriting: () => beginEdit(editor.project.paragraphs.at(-1)), onError: showError });
   render();
   createNavigation();
+  if (!hasLock && db) { try { await refreshStories(); } catch (error) { showError(error); } }
   if (!hasLock) {
     $('save-status').textContent = 'Read-only — another tab is editing';
     showError(new Error('Another StoryFlow tab owns this draft, or editing locks are unavailable. Close the editing tab and reload to edit here.'));

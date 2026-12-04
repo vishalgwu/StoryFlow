@@ -50,7 +50,7 @@ test('save/cancel, stable paragraph IDs, undo/redo and reload recovery', async (
 test('stream completion, cancellation, stale output and reload recovery', async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: 'Generate next ↗ (offline sample)', exact: true }).click();
-  await expect(page.locator('#preview')).toContainText('Mara held');
+  await expect(page.locator('#preview')).toContainText('Mara paused');
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.locator('#run-status')).toContainText('Stopped');
   await expect(page.locator('#save-status')).toHaveText('Saved in this browser');
@@ -181,7 +181,7 @@ test('keyboard editing actions and narrow layout remain usable', async ({ page }
 test('stream failure keeps partial output, remains visible after save, and permits writing', async ({ page }) => {
   await page.route('**/src/generation.js', async route => {
     const response = await route.fetch();
-    const body = (await response.text()).replace("yield word + ' ';", "yield word + ' '; if (word === 'breath.') throw new Error('Injected stream disconnect');");
+    const body = (await response.text()).replace("yield word + ' ';", "yield word + ' '; if (word === 'threshold.') throw new Error('Injected stream disconnect');");
     await route.fulfill({ response, body });
   });
   await ready(page);

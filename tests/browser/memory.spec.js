@@ -17,7 +17,7 @@ async function exported(page) {
   const download = await pending; return JSON.parse(await readFile(await download.path(), 'utf8'));
 }
 
-test('propose, inspect evidence, approve, retrieve and consume a fact in an offline continuation', async ({ page }) => {
+test('propose, inspect evidence, approve, retrieve and capture a fact for an offline continuation', async ({ page }) => {
   await ready(page); await suggest(page);
   await expect(card(page)).toContainText('pending'); await prepare(page);
   await expect(page.locator('#memory-context-status')).toContainText('0 approved facts');
@@ -27,7 +27,7 @@ test('propose, inspect evidence, approve, retrieve and consume a fact in an offl
   await expect(page.locator('#memory-included')).toContainText(quote);
   await page.getByRole('button', { name: 'Generate next ↗ (offline sample)', exact: true }).click();
   await expect(page.locator('#run-status')).toContainText('Sample added'); await saved(page);
-  await expect(page.getByRole('textbox', { name: 'PASSAGE 2', exact: true })).toHaveValue(new RegExp(quote.replaceAll('.', '\\.')));
+  await expect(page.getByRole('textbox', { name: 'PASSAGE 2', exact: true })).toHaveValue(/Elara paused/);
   await page.getByRole('button', { name: 'Inspect sample context', exact: true }).click();
   await expect(page.locator('#memory-context-status')).toContainText('1 approved facts');
   const workspace = await exported(page); expect(workspace.schemaVersion).toBe(4);
@@ -126,7 +126,7 @@ test('memory exports survive replacement/import; tampered evidence is rejected w
 test('memory decisions during streaming invalidate the old completion while preserving its captured context', async ({ page }) => {
   await ready(page); await suggest(page);
   await page.getByRole('button', { name: 'Generate next ↗ (offline sample)', exact: true }).click();
-  await expect(page.locator('#preview')).toContainText('Mara held');
+  await expect(page.locator('#preview')).toContainText('Elara paused');
   await approve(page);
   await expect(page.locator('#run-status')).toContainText('Draft changed'); await saved(page);
   await expect(page.locator('#paragraphs textarea')).toHaveCount(1);
@@ -138,7 +138,7 @@ test('memory decisions during streaming invalidate the old completion while pres
 test('unsaved memory form edits survive an unrelated continuation rerender', async ({ page }) => {
   await ready(page); await suggest(page);
   await page.getByRole('button', { name: 'Generate next ↗ (offline sample)', exact: true }).click();
-  await expect(page.locator('#preview')).toContainText('Mara held');
+  await expect(page.locator('#preview')).toContainText('Elara paused');
   await card(page).getByText('Edit claim, time, and character knowledge', { exact: true }).click();
   await card(page).getByLabel('Claim', { exact: true }).fill('My unapplied memory correction.');
   await expect(page.locator('#run-status')).toContainText('Sample added');

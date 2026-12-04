@@ -6,6 +6,10 @@ The writer retains final authority over the prose and the facts of the story.
 
 ## Current status
 
+**v0.7.0:** Use **+ New story** above the editor for a blank draft. **Your stories → Open story** returns to previous stories, including their branches, memory, reviews, and recoverable samples. Finish or cancel paragraph edits before switching. Up to 50 stories are kept in this browser; export each story for independent backups. Stories do not sync between devices or browsers.
+
+The repeated Mara continuation was a fixed offline fixture. Samples now use a name from the current draft and skip templates already present in it. This is still a bounded local writing exercise, not AI: it does not understand plot instructions, enforce memory rules, or provide open-ended generation. Write an opening passage first; after eight samples, continue manually. A live model provider remains unconnected.
+
 **Phase 5 complete for the evaluated local preview. v0.6.0 adds the reference-inspired writing canvas and movable ⊕ story cursor.** The full local journey is tested from editing and branching through approved memory, offline continuation, cited continuity repair, reload, and export/import. Section navigation, keyboard focus, enlarged-text reflow, automated accessibility audits, in-app help, and reproducible evaluation are included. See [release notes](RELEASE_NOTES.md), [verification](VERIFICATION.md), [evaluation results](docs/evaluation.md), and [accessibility evidence](docs/accessibility.md).
 
 The reviewer supports explicit definite-object possession conflicts and matching can/cannot statements. It abstains on unsupported syntax, dialogue, uncertainty, temporal cues, and intervening recovery. Memory and review use conservative local rules. No model calls, learned embeddings, or measured general continuity accuracy are claimed. Real providers and steering controls remain planned.
@@ -17,7 +21,7 @@ The reviewer supports explicit definite-object possession conflicts and matching
 What works now:
 
 - A runnable local writing studio with a documented stack and separate UI, domain, storage, and generation modules.
-- One active project with multiple independent branches, title/paragraph editing, stable paragraph IDs, IndexedDB autosave, and explicit save status.
+- A saved story library with one active project and multiple independent branches, title/paragraph editing, stable paragraph IDs, IndexedDB autosave, and explicit save status.
 - Explicit paragraph save/cancel, recovery checkpoints for unapplied edits, and branch-local undo/redo that appends immutable recovery revisions and survives reload.
 - Named branches, nested visual/list exploration, fork from an earlier revision, revision comparison, and recoverable restore. Archived branches keep their history and can be reopened.
 - Schema-v4 exports preserve revisions, paragraph versions, branches, archive states, recovery pointers, memory versions, source spans, and captured generation context. Schema-v1/v2/v3 projects and released browser records migrate automatically.
@@ -26,7 +30,7 @@ What works now:
 - A streamed offline sample with cancellation, checkpointed partial/stale output, and project/branch/revision ownership checks. Interrupted output is restored as a proposal, never automatically appended.
 - Retryable save errors, preservation of unreadable stored data, and a single-tab editing lock.
 - Bounded continuity review with cited conflicts, approval-only editable patches, undo, branch-local intentional exceptions, checkpoints, and prose-free trace exports.
-- Sixty-five Node regression tests, thirty reproducible evaluation cases, and forty-six automated browser acceptance scenarios, plus a CI workflow. See [verification](VERIFICATION.md) for exact results and environment limits.
+- Sixty-six Node regression tests, thirty reproducible evaluation cases, and fifty automated browser acceptance scenarios, plus a CI workflow. See [verification](VERIFICATION.md) for exact results and environment limits.
 
 The local preview release gate is complete. Real model integration, visual steering, held-out quality evaluation, writer studies, and manual assistive-technology testing remain open before the intended AI product can be released.
 
@@ -210,7 +214,7 @@ Running output stays owned by its original branch. Switching away and back still
 4. Choose **Approve memory**, **Dismiss memory**, or **Save proposal changes**. Saving changed fields resets approval to pending. Accepted plans and inferences are retained as separate records and are never authoritative continuation constraints. Only accepted facts can be locked.
 5. Set a topic/entity query, a writer-assigned narrative time step, and an optional character viewpoint; blank viewpoint means reader. Time ranges include both endpoints. Unspecified character knowledge is unknown, not automatically shared.
 6. Choose **Prepare context** to inspect facts included/excluded and why, source citations, recent prose excerpts, and the exact prepared context. The UTF-8 byte count is a conservative input-token estimate, not provider usage. Required instructions and eligible locked facts must fit the budget or the request is blocked.
-7. **Generate next ↗ (offline sample)** captures that context. The offline fixture reuses the first included claim, or the original lighthouse sample if none is included. **Inspect sample context** shows the original snapshot even after later memory changes.
+7. **Generate next ↗ (offline sample)** captures that context. The offline sample uses a name from the captured draft and selects an unused template; it does not copy approved claims or interpret their meaning. **Inspect sample context** shows the original snapshot even after later memory changes.
 
 Changing a supporting paragraph marks its facts stale. **Revalidate evidence** links the unchanged quote to its current passage version and resets approval; approve again after review. If the quote is gone or ambiguous, select fresh evidence and propose a new record. Undoing prose to its original version can make that exact source current again.
 

@@ -76,7 +76,7 @@ test('late completion after switch-away-and-back cannot overwrite either branch'
   await page.locator('#branch-select').selectOption({ label: 'Main' }); await saved(page);
   const before = await exported(page);
   await page.getByRole('button', { name: 'Generate next ↗ (offline sample)', exact: true }).click();
-  await expect(page.locator('#preview')).toContainText('Mara held');
+  await expect(page.locator('#preview')).toContainText('Mara paused');
   await page.locator('#branch-select').selectOption({ label: 'Second path' });
   await expect(page.locator('#keep')).toBeDisabled();
   await expect(page.locator('#proposal-origin')).toContainText('From Main');

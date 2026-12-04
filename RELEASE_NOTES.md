@@ -1,3 +1,14 @@
+# v0.7.0 — new stories and honest offline samples
+
+- Visible **+ New story** creates a blank draft; **Your stories** opens previously saved stories. Story sessions retain branches, memory, reviews, and partial samples. Existing active drafts enter the library automatically.
+- Atomic IndexedDB writes keep the story library, saved story, and active session together. Save failures leave the current story open. The existing single-tab lock remains in effect. Maximum 50 stories per browser; export backups regularly.
+- Removed the fixed Mara paragraph and repeated approved-claim output. Eight local templates use a name from the captured draft, skip exact previously used templates, and report exhaustion. Empty stories ask for an opening passage.
+- The writing surface explicitly discloses that samples are not AI and cannot follow plot instructions. No model provider or paid service is connected.
+
+Validation details are recorded in VERIFICATION.md. Story export schema remains v4 and recovery format v2.
+
+---
+
 # v0.6.2 — Vercel deployment package
 
 Adds an explicit static asset build, Vercel build/output/header configuration, deployment-integrity checks, and browser regression checks against the packaged app. No runtime dependencies, provider credentials, database, or story schema changes are introduced. Online generation remains the labelled offline fixture. Export/import is required to move browser-local drafts between localhost and the hosted domain.

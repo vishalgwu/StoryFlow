@@ -47,3 +47,5 @@ button{transition:background-color 140ms ease,border-color 140ms ease,color 140m
 .story-word{scroll-margin-block:calc(var(--nav-height,52px) + 30px) calc(var(--dock-clearance,180px) + 40px)}
 #draft,#history,#memory,#continuity,#help{scroll-margin-top:8px}
 html.flow-controls .studio-nav{position:static}html.flow-controls .writing-dock{position:static;width:100%;padding:16px 0}html.flow-controls .workspace footer{position:static;width:100%}html.flow-controls .paper{padding-bottom:35px}html.flow-controls body{padding-bottom:24px}
+
+.story-library{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}.story-library label{font-size:12px;color:var(--muted)}.story-library select{flex:1;min-width:100px;max-width:400px;background:#111710;color:var(--ink);border:1px solid #4a5546;border-radius:6px;padding:10px}.story-library button{margin:0}@media(max-width:400px){.story-library{gap:8px}.story-library label{flex-basis:50%}.story-library select{max-width:calc(100% - 105px)}}

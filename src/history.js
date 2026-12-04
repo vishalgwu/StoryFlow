@@ -173,8 +173,10 @@ export function parseWorkspace(raw) {
   const value = JSON.parse(raw);
   return value?.schemaVersion === 1 ? migrateProject(value) : validateWorkspace(value);
 }
-export function createWorkspace() {
-  const workspace = migrateProject(createProject());
+export function createWorkspace({ blank = false } = {}) {
+  const project = createProject();
+  if (blank) { project.title = 'Untitled story'; project.paragraphs[0].text = ''; }
+  const workspace = migrateProject(project);
   workspace.revisions[0].source = 'initial'; workspace.revisions[0].summary = 'Started draft'; return workspace;
 }
 

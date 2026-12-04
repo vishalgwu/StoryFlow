@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BranchEditor, parseWorkspace, validateWorkspace } from '../src/history.js';
 import { visibleFacts, evidenceState, assembleContext, validateContext, estimateTokens, CATEGORIES } from '../src/memory.js';
-import { Generation, offlineContinuation } from '../src/generation.js';
+import { Generation, offlineContinuation, offlineSample } from '../src/generation.js';
 import { snapshot, restoreSession } from '../src/session.js';
 
 function story(text = 'Elara cannot hear the forest after sunrise.') {
@@ -14,6 +14,21 @@ function proposal(editor, updates = {}) {
   return editor.proposeFact({ paragraphVersionId: passage.id, start: 0, end: passage.text.length, claim: passage.text, entities: ['Elara'], ...updates });
 }
 const accept = (editor, factId, updates = {}) => editor.updateFact(factId, updates, 'accepted');
+
+test('offline samples follow the captured draft name and exhaust without repeating prose', () => {
+  const editor = story('Nora crossed the desert to find a missing map.');
+  const generation = new Generation(editor), operation = generation.begin();
+  editor.edit('Changed later', editor.project.paragraphs.map(p => ({ ...p, text: 'Elara waited.' })));
+  assert.match(offlineSample(null, operation.draft), /^Nora /);
+  const draft = operation.draft, samples = new Set();
+  for (let i = 0; i < 8; i++) {
+    const sample = offlineSample(null, draft);
+    assert.ok(!sample.includes('Mara')); assert.ok(!samples.has(sample)); samples.add(sample);
+    draft.paragraphs.push({ id: crypto.randomUUID(), text: sample });
+  }
+  assert.throws(() => offlineSample(null, draft), /All local sample templates/);
+  assert.throws(() => offlineSample(null, { paragraphs: [{ text: '' }] }), /Write an opening passage/);
+});
 
 test('local extraction produces pending, exact evidence and does not repeat dismissed candidates', () => {
   const editor = story(); assert.equal(editor.extractFacts(), 1);
@@ -28,8 +43,8 @@ test('approval enters continuation context; the fixture consumes it with recorde
   assert.equal(context.included[0].factId, fact); assert.match(context.prompt, /Evidence/);
   validateContext(context, editor.workspace);
   const generation = new Generation(editor), operation = generation.begin(context);
-  for await (const chunk of offlineContinuation(operation.context)) operation.text += chunk;
-  assert.match(operation.text, /Elara cannot hear/); assert.equal(generation.finish(operation), true);
+  for await (const chunk of offlineContinuation(operation.context, operation.draft)) operation.text += chunk;
+  assert.match(operation.text, /Elara paused/); assert.ok(!operation.text.includes(context.included[0].claim)); assert.equal(generation.finish(operation), true);
   assert.deepEqual(editor.workspace.revisions.at(-1).generation.context, context);
 });
 test('editing an approved fact creates a pending version and preserves decision evidence', () => {

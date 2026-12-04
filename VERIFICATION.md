@@ -1,3 +1,13 @@
+# v0.7.0: story library and sample repetition
+
+The editor now exposes a blank New story action and a saved-story selector. One IndexedDB transaction writes the per-story session, library index, and active session; switching first waits for the current save and activates only after the next session commits. Existing active records migrate into the library without changing the database version. The 50-story cap and quota failures preserve existing records. Each story uses the existing schema-v4 workspace and format-v2 recovery record.
+
+Regression coverage includes creating an empty draft, switching back to the prior story, switching after reload, editing guards, failed current saves, failed new-story activation, changed protagonist names, repeated runs producing distinct paragraphs, immutable captured draft input, empty draft errors, and finite sample exhaustion. Browser accessibility/reflow checks include the new library controls. Offline templates do not interpret narrative directions or guarantee semantic continuity.
+
+Validation: `npm run check` (66 Node tests and 30 evaluation cases); `npm run test:browser` against the packaged app (50 scenarios across the full suite and a targeted rerun after updating the old stream-failure injection). Hosted smoke checks run against the production URL after deployment.
+
+---
+
 # v0.6.2: Vercel static deployment
 
 The release package is generated from 16 explicitly allowlisted public assets. A deployment test checks every file against its source, resolves relative module imports, excludes extra files, and checks Vercel security headers against the localhost configuration. The build refuses a linked output directory or non-regular source assets. GitHub browser checks serve the generated package instead of repository source.
