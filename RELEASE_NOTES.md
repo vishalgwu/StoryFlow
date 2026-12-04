@@ -1,3 +1,15 @@
+# v0.8.0 — OpenAI continuation and passage adjustment
+
+- Server-side OpenAI Responses integration with a private studio access code, bounded inputs/output, cancellation, no automatic retries, redacted errors and explicit missing-key setup.
+- AI writing panel supports continuation from a saved draft or premise, references/directions, and rewriting a selected passage with approved branch memory context.
+- Streamed output is checkpointed as a separate proposal. Review/edit before Save changes; Cancel keeps the saved passage. Stale output cannot replace changed prose. Accepted text uses ordinary manual revision history.
+- API key stays in Vercel environment variables or ignored `.env.local`; studio code stays in the browser tab and is excluded from backups and OpenAI requests. Existing stories need no migration.
+- Local demo remains explicitly separate. README and `.env.example` document Vercel/localhost setup, model selection, costs/data boundaries and verification limits.
+
+Validation: 75 Node tests, 30 local evaluation cases, and 56 browser scenarios. Model responses and SDK transport are tested with mocks; genuine inference/account verification remains pending owner secret configuration.
+
+---
+
 # v0.7.1 — prevent renamed template repetition
 
 The reported lowercase helicopter-rescue opening exposed two flaws: earlier sample text became input to name guessing (so Beyond became a character), and deduplication compared fully rendered paragraphs (so renamed copies replayed). Samples now use a fixed fictional role and detect used template fragments regardless of actor, case, whitespace, or punctuation. An identical complete passage cannot be automatically appended again. Existing drafts are preserved.

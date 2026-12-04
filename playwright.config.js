@@ -15,5 +15,5 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  webServer: { command: 'npm start', url: 'http://127.0.0.1:4173', reuseExistingServer: false, timeout: 15_000 },
+  webServer: { command: 'npm start', env: { OPENAI_API_KEY: '', STORYFLOW_ACCESS_CODE: '' }, url: 'http://127.0.0.1:4173', reuseExistingServer: false, timeout: 15_000 },
 });

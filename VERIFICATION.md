@@ -1,3 +1,13 @@
+# v0.8.0: OpenAI writing
+
+`npm run check`: 75 Node tests and 30 evaluation cases. Browser gate: 56 scenarios against the packaged app. Seven server/recovery tests cover missing configuration, no credential leakage in status/errors, access-code authentication, origin and request limits, bounded calls and no retries, prompt content, failure/partial-output framing, duplicate prose checks, cancellation on disconnect, strict AI proposal recovery, and the installed SDK consuming realistic OpenAI Responses SSE frames.
+
+Five browser scenarios cover draft/direction transmission, preview-before-approval, editable continuation acceptance/reload/export, rewrite recovery and cancellation, stale ownership after new writing, partial failure without offline fallback, missing configuration and refusal to accept an API key in the web access-code field. Existing browser suite continues to cover storage failures, branches, cursor writing, memory, reviews, keyboard focus, mobile reflow and axe audits. Browser test servers explicitly clear AI credentials so CI and normal regression runs cannot spend real API credits.
+
+These checks use fake credentials and mock model/HTTP responses. Real account permissions, credits, chosen model, latency and narrative quality require owner-provided Vercel secrets and a live writing request. Production is expected to report unconfigured until the owner adds OPENAI_API_KEY and STORYFLOW_ACCESS_CODE and redeploys. No real-model writing quality claim is made before that test.
+
+---
+
 # v0.7.1: reported jungle-story regression
 
 `npm run check`: 68 Node tests and 30 evaluation cases. Browser suite: 51 scenarios against the packaged app, including the exact lowercase rescue opening, an old Beyond template, unchanged original writing, clipped accessible fields, and one copy of the passage when selecting the rendered canvas.

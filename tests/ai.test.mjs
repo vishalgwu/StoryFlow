@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { createOpenAI } from '@ai-sdk/openai';
+import { createStoryHandler, validateAIRequest, buildAIPrompt, validateGeneratedText, DEFAULT_MODEL } from '../server/story-ai.js';
+import { BranchEditor } from '../src/history.js';
+import { snapshot, restoreSession, validateSession } from '../src/session.js';
+
+const code = 'test-studio-code-with-32-characters';
+const env = { OPENAI_API_KEY: 'test-server-key', STORYFLOW_ACCESS_CODE: code, OPENAI_MODEL: 'test-model' };
+const body = { mode: 'continue', draft: 'A rescuer faced a lion while searching for a boy.', context: 'The boy is still missing.', instructions: 'Continue the rescue. Do not restart.', passage: '' };
+const post = (url, value = body, access = code, extra = {}) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}`, ...extra }, body: JSON.stringify(value) });
+async function serve(options, action) {
+  const server = createServer(createStoryHandler(options)); server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  try { await action(`http://127.0.0.1:${server.address().port}/api/story`); }
+  finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+}
+const provider = () => model => model;
+
+test('unconfigured AI is explicit and status never exposes credentials', async () => {
+  let calls = 0;
+  await serve({ env: {}, stream: () => { calls++; } }, async url => {
+    assert.equal((await (await fetch(url)).json()).configured, false);
+    assert.equal((await post(url)).status, 503); assert.equal(calls, 0);
+  });
+  await serve({ env }, async url => {
+    const config = await (await fetch(url)).text(); assert.ok(!config.includes(env.OPENAI_API_KEY)); assert.ok(!config.includes(code));
+  });
+});
+
+test('unauthorized, cross-origin, oversized and malformed requests never call a model', async () => {
+  let calls = 0;
+  await serve({ env, provider, stream: () => { calls++; } }, async url => {
+    assert.equal((await post(url, body, 'wrong')).status, 401);
+    assert.equal((await post(url, body, code, { Origin: 'https://different.invalid' })).status, 403);
+    assert.equal((await post(url, { ...body, draft: 'x'.repeat(40001) })).status, 400);
+    assert.equal((await post(url, { ...body, apiKey: 'never-accepted' })).status, 400);
+    assert.equal((await post(url, { ...body, mode: 'rewrite', passage: '', instructions: '' })).status, 400);
+    assert.equal(calls, 0);
+  });
+});
+
+test('authorized writing carries draft, facts and directions, bounded tokens, no storage and no retries', async () => {
+  let options;
+  await serve({ env, provider, stream: input => {
+    options = input;
+    return { fullStream: (async function* () { yield { type: 'text-delta', text: 'He stepped back slowly. ' }; yield { type: 'text-delta', text: 'The lion watched.' }; yield { type: 'finish', finishReason: 'stop' }; })() };
+  } }, async url => {
+    const response = await post(url); assert.equal(response.status, 200);
+    const events = (await response.text()).trim().split('\n').map(JSON.parse);
+    assert.equal(events[0].model, env.OPENAI_MODEL); assert.equal(events.at(-1).type, 'done');
+    assert.ok(events.some(event => event.text?.includes('lion')));
+    assert.deepEqual(JSON.parse(options.prompt), { task: body.mode, writerDirections: body.instructions, story: body.draft, approvedContext: body.context, selectedPassage: '' });
+    assert.equal(options.maxOutputTokens, 2000); assert.equal(options.maxRetries, 0); assert.equal(options.providerOptions.openai.store, false);
+    assert.equal((await post(url)).status, 429);
+  });
+});
+
+test('partial failures are explicit, redact provider errors, and cannot look complete', async () => {
+  await serve({ env, provider, stream: () => ({ fullStream: (async function* () {
+    yield { type: 'text-delta', text: 'Partial text' }; yield { type: 'error', error: new Error('test-server-key private trace') };
+  })() }) }, async url => {
+    const text = await (await post(url)).text(); assert.ok(text.includes('Partial text'));
+    assert.ok(text.includes('"type":"error"')); assert.ok(!text.includes('"type":"done"')); assert.ok(!text.includes('test-server-key'));
+  });
+});
+
+test('client disconnect aborts the provider request', async () => {
+  let observed;
+  const aborted = new Promise(resolve => { observed = resolve; });
+  await serve({ env, provider, stream: ({ abortSignal }) => ({ fullStream: (async function* () {
+    yield { type: 'text-delta', text: 'Starting' };
+    await new Promise(resolve => abortSignal.addEventListener('abort', () => { observed(); resolve(); }, { once: true }));
+    yield { type: 'abort' };
+  })() }) }, async url => {
+    const controller = new AbortController();
+    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${code}` }, body: JSON.stringify(body), signal: controller.signal });
+    await response.body.getReader().read(); controller.abort();
+    await Promise.race([aborted, new Promise((_, reject) => { const timer = setTimeout(() => reject(new Error('Provider was not aborted')), 2000); timer.unref(); })]);
+  });
+});
+
+test('the actual SDK adapter consumes OpenAI Responses events and sends only server credentials', async () => {
+  let wire;
+  const frames = [
+    { type: 'response.created', response: { id: 'resp_test', created_at: 1700000000, model: 'test-model' } },
+    { type: 'response.output_item.added', output_index: 0, item: { type: 'message', id: 'msg_test' } },
+    { type: 'response.output_text.delta', item_id: 'msg_test', output_index: 0, delta: 'He moved slowly toward the trees.' },
+    { type: 'response.output_item.done', output_index: 0, item: { type: 'message', id: 'msg_test', content: [{ type: 'output_text', text: 'He moved slowly toward the trees.', annotations: [] }] } },
+    { type: 'response.completed', response: { usage: { input_tokens: 20, output_tokens: 10 } } }
+  ];
+  await serve({ env: { ...env, OPENAI_MODEL: DEFAULT_MODEL }, provider: options => createOpenAI({ ...options, fetch: async (url, init) => {
+    wire = { url: String(url), headers: init.headers, body: JSON.parse(init.body) };
+    return new Response(frames.map(frame => `data: ${JSON.stringify(frame)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } });
+  } }) }, async url => {
+    const result = await (await post(url)).text(); assert.match(result, /"type":"done"/);
+    assert.equal(wire.url, 'https://api.openai.com/v1/responses');
+    assert.equal(new Headers(wire.headers).get('authorization'), `Bearer ${env.OPENAI_API_KEY}`);
+    assert.equal(wire.body.store, false); assert.equal(wire.body.max_output_tokens, 2000);
+    assert.equal(wire.body.reasoning.effort, 'low');
+    assert.ok(!JSON.stringify(wire.body).includes(code));
+  });
+});
+
+test('AI proposal recovery preserves ownership and directions but refuses credential fields', () => {
+  const editor = new BranchEditor();
+  const proposal = { id: crypto.randomUUID(), projectId: editor.project.id, branchId: editor.project.branchId, text: 'New prose', status: 'ready', context: null,
+    ai: { mode: 'rewrite', paragraphId: editor.project.paragraphs[0].id, baseRevisionId: editor.project.revision, model: 'test-model', instructions: 'Make this tense.' } };
+  const record = snapshot(editor, null, proposal);
+  assert.deepEqual(restoreSession(record).proposal, proposal);
+  record.proposal.ai.accessCode = code; assert.throws(() => validateSession(record), /AI proposal/);
+  assert.throws(() => validateAIRequest({ ...body, mode: 'rewrite', instructions: '' }));
+  assert.match(buildAIPrompt(body).system, /Do not repeat/);
+  assert.throws(() => validateGeneratedText(body, body.draft), /repeated saved prose/);
+  assert.throws(() => validateGeneratedText({ ...body, mode: 'rewrite', passage: 'Unchanged passage.' }, 'UNCHANGED passage!'), /no changes/);
+});

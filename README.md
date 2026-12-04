@@ -6,17 +6,47 @@ The writer retains final authority over the prose and the facts of the story.
 
 ## Current status
 
+**v0.8.0 adds server-side OpenAI writing.** Expand **AI writing · Continue or rewrite** above the editor. Generate a continuation using your draft/directions/references, or rewrite one selected passage. Output streams into a recoverable proposal. Choose **Review AI text in editor**, make any edits, then **Save changes** to accept; **Cancel edit** preserves the saved passage. There is no automatic replacement of your story. The separate Demo sample remains offline.
+
+### Connect your OpenAI API credits
+
+In Vercel → StoryFlow → Settings → Environment Variables, add these for Production (and separately for Preview only if you need AI on previews), then **redeploy**:
+
+| Variable | Value |
+| --- | --- |
+| `OPENAI_API_KEY` | Your OpenAI API key; store as Secret |
+| `STORYFLOW_ACCESS_CODE` | Your own random private code, 24–512 characters; store as Secret |
+| `OPENAI_MODEL` | Optional model ID; defaults to `gpt-6.2-sol` |
+
+The default model was verified against the [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6.2-sol). Requests go directly to OpenAI using your existing credits through AI SDK 7.1.1 / OpenAI provider 4.0.130, without a gateway billing account.
+
+For localhost, copy `.env.example` to **`.env.local` in the project root**, fill those values, run `npm ci`, then `npm start`. Existing process environment values take priority; `.env` is supported as a fallback. Restart the server after changing environment files. `.env.local` and other secret environment files are gitignored and excluded from public build assets. Never use a public/client-prefixed key or put the API key in the web form.
+
+After deployment/restart, expand AI writing and choose **Check connection**. Enter only `STORYFLOW_ACCESS_CODE` in the password field; the API key never leaves the server. For **Continue story at the end**, provide a saved opening or a premise in Directions and references. For **Rewrite a selected passage**, choose the passage and describe changes. Approved story memory is included using the current branch's prepared context. Ordinary prose references and writer directions are sent with the request; they are not automatically approved as memory facts.
+
+### AI limits and data handling
+
+Each request is one model call, capped at 2,000 output tokens (including model reasoning), a 45-second server timeout, no automatic retries, a 40,000-character draft, 20,000-character prepared context, 2,000-character directions, and a 20,000-character selected passage/output. GPT-5/6 models use low reasoning effort. Large requests fail clearly instead of silently truncating the story. Model access and pricing depend on your OpenAI account.
+
+The private studio code protects your credits on the public URL. It is a single-studio shared secret, not a multi-user account system. A per-instance concurrent-request/cooldown guard reduces accidental repeats; it is not a distributed spending limit. Configure project spend controls in OpenAI. Stop/disconnect attempts to cancel upstream generation; already processed tokens may still be billed.
+
+Draft, prepared context, directions and selected passage are sent to OpenAI only when you generate. The server sets `store: false`, which disables stored Responses objects; this is not a claim of zero provider data retention. API keys are never sent to the browser or exposed in app errors. The studio access code remains in the input in the current tab and is excluded from checkpoints, exports and requests to OpenAI. Do not save that code in browser password storage if you do not want the browser to retain it.
+
+AI output and non-secret request metadata recover in the active browser session. Interrupted/failed output is not applied; changed prose/branch ownership blocks applying a completed stale proposal. Reviewed and saved AI prose becomes an ordinary writer-approved manual revision with undo/recovery. Portable project JSON contains the saved prose and existing story history, not AI request billing/usage logs or the unaccepted AI proposal; export proposal text separately if needed. Model quality and continuity are not guaranteed. A repetition guard rejects unchanged rewrites and continuations that repeat substantial saved sentences, but is not a complete semantic repetition detector.
+
+Validation uses mock responses, including the real SDK's OpenAI Responses adapter. A genuine account/credit/model acceptance check still requires the owner to configure the two secrets and exercise AI writing. Missing configuration disables the AI action and leaves local writing available.
+
 **v0.7.0:** Use **+ New story** above the editor for a blank draft. **Your stories → Open story** returns to previous stories, including their branches, memory, reviews, and recoverable samples. Finish or cancel paragraph edits before switching. Up to 50 stories are kept in this browser; export each story for independent backups. Stories do not sync between devices or browsers.
 
-The repeated Mara continuation was a fixed offline fixture. As of v0.7.1, **Demo sample (not AI)** uses a fixed fictional traveler and skips templates already present even under different names. Character names are never guessed from your prose. **AI continuation unavailable** appears beside the action; it cannot meaningfully continue a rescue, jungle, or other plot. This is still a bounded local writing exercise, not AI: it does not understand plot instructions, enforce memory rules, or provide open-ended generation. Write an opening passage first; after eight samples, continue manually. A live model provider remains unconnected.
+The repeated Mara continuation was a fixed offline fixture. As of v0.7.1, **Demo sample (not AI)** uses a fixed fictional traveler and skips templates already present even under different names. Character names are never guessed from your prose. **AI continuation unavailable** appears beside the action; it cannot meaningfully continue a rescue, jungle, or other plot. This is still a bounded local writing exercise, not AI: it does not understand plot instructions, enforce memory rules, or provide open-ended generation. Write an opening passage first; after eight samples, continue manually. Optional real OpenAI writing is available separately once the server secrets above are configured.
 
 **Phase 5 complete for the evaluated local preview. v0.6.0 adds the reference-inspired writing canvas and movable ⊕ story cursor.** The full local journey is tested from editing and branching through approved memory, offline continuation, cited continuity repair, reload, and export/import. Section navigation, keyboard focus, enlarged-text reflow, automated accessibility audits, in-app help, and reproducible evaluation are included. See [release notes](RELEASE_NOTES.md), [verification](VERIFICATION.md), [evaluation results](docs/evaluation.md), and [accessibility evidence](docs/accessibility.md).
 
-The reviewer supports explicit definite-object possession conflicts and matching can/cannot statements. It abstains on unsupported syntax, dialogue, uncertainty, temporal cues, and intervening recovery. Memory and review use conservative local rules. No model calls, learned embeddings, or measured general continuity accuracy are claimed. Real providers and steering controls remain planned.
+The reviewer supports explicit definite-object possession conflicts and matching can/cannot statements. It abstains on unsupported syntax, dialogue, uncertainty, temporal cues, and intervening recovery. Memory and review use conservative local rules. Memory extraction and continuity review remain local rules; learned embeddings, visual steering, and measured general continuity accuracy remain future work. AI writing alone makes model calls when configured.
 
 ### Progress checkpoint
 
-**Phases 0–5 are complete for their documented local-preview scopes.** There is no measured whole-project completion percentage. Live AI, learned retrieval, and visual steering still need implementation and evaluation.
+**Phases 0–5 are complete for their documented local-preview scopes.** There is no measured whole-project completion percentage. OpenAI writing is now implemented separately; a real account verification, learned retrieval, and visual steering remain open.
 
 What works now:
 
@@ -30,9 +60,9 @@ What works now:
 - A streamed offline sample with cancellation, checkpointed partial/stale output, and project/branch/revision ownership checks. Interrupted output is restored as a proposal, never automatically appended.
 - Retryable save errors, preservation of unreadable stored data, and a single-tab editing lock.
 - Bounded continuity review with cited conflicts, approval-only editable patches, undo, branch-local intentional exceptions, checkpoints, and prose-free trace exports.
-- Sixty-eight Node regression tests, thirty reproducible evaluation cases, and fifty-one automated browser acceptance scenarios, plus a CI workflow. See [verification](VERIFICATION.md) for exact results and environment limits.
+- Seventy-five Node regression tests, thirty reproducible evaluation cases, and fifty-six automated browser acceptance scenarios, plus a CI workflow. See [verification](VERIFICATION.md) for exact results and environment limits.
 
-The local preview release gate is complete. Real model integration, visual steering, held-out quality evaluation, writer studies, and manual assistive-technology testing remain open before the intended AI product can be released.
+The local preview release gate is complete. Live account/model verification, visual steering, held-out quality evaluation, writer studies, and manual assistive-technology testing remain open before the intended AI product can be released.
 
 The blueprint uses **Story Steer Studio** as the product name; **StoryFlow** is the repository name. Its references to an earlier prototype and historical test results are design context, not implemented features or verification results for this repository.
 
@@ -92,7 +122,7 @@ Begin with a browser-first application and clear boundaries between the interfac
 - **Memory:** source-linked records; summaries and embeddings support retrieval rather than replace authoritative prose.
 - **Optional backend:** introduce only when managed model access, durable reviews, cross-device projects, or collaboration requires it.
 
-The implementation uses browser-native JavaScript modules, HTML/CSS, IndexedDB, Web Locks, and Node's built-in HTTP server and test runner. It has no runtime npm dependencies and no build step. Playwright is a pinned development-only dependency for browser regression tests. See [the architecture decision](docs/architecture.md). Default models, real providers, and hosting remain undecided. Application state, story memory, and model prompt/KV caches are separate concerns.
+The implementation uses browser-native JavaScript modules, HTML/CSS, IndexedDB, Web Locks, and Node's built-in HTTP server and test runner. The frontend stays browser-native; the OpenAI server route uses pinned AI SDK runtime dependencies, and an allowlisted build packages public assets. Playwright is a pinned development-only dependency for browser regression tests. See [the architecture decision](docs/architecture.md). Vercel hosts the static frontend and an authenticated Node.js AI function. Application state, story memory, and model prompt/KV caches are separate concerns.
 
 ## Implementation roadmap
 
@@ -107,7 +137,7 @@ The implementation uses browser-native JavaScript modules, HTML/CSS, IndexedDB, 
 
 Phase 6 in the blueprint is optional, evidence-driven expansion (for example, cross-device sync or collaboration), beyond the initial product described above. It has not started.
 
-Generation currently uses a deterministic offline fixture. Node and browser tests verify branch switching, including switch-away-and-back during a running stream. Attention anchors do not yet exist and their remapping rules will be implemented with steering. Automatic merging, simultaneous collaboration, social features, multimedia generation, and foundation-model training are outside the initial scope.
+Demo samples use deterministic local templates; optional OpenAI writing uses server-side streaming and approval before saving. Node and browser tests verify branch switching, including switch-away-and-back during a running stream. Attention anchors do not yet exist and their remapping rules will be implemented with steering. Automatic merging, simultaneous collaboration, social features, multimedia generation, and foundation-model training are outside the initial scope.
 
 ## Validation and evaluation plan
 
@@ -193,7 +223,7 @@ The writing canvas follows the dark, minimal, monospace direction of [Story Stee
 
 Design reference: [Story Steer Studio](https://story-steer-studio-visha.vishalfulsundar2024.chatgpt.site/) and its [source repository](https://github.com/vishalgwu/story-steer-studio).
 
-The circle is a continuation cursor, not a model-attention control. Live AI and tone/tension steering remain separate unfinished features. Existing Branches, Memory, Continuity, backups, and Help remain available below the writing canvas and through the section links.
+The circle is a continuation cursor, not a model-attention control. OpenAI writing uses the separate AI writing panel and appends at the end; tone/tension steering remains unfinished. Existing Branches, Memory, Continuity, backups, and Help remain available below the writing canvas and through the section links.
 
 ### Explore branches and history
 
@@ -261,17 +291,17 @@ The server is for local development and serves only application assets. It is no
 - Import/New project require confirmation and retain one immediate project-replacement undo copy. This backup can add another 20 MB to browser storage, but is not included in portable exports. Export first for a durable backup.
 - Checkpoints are periodic, not a guarantee against losing the latest keystroke or streamed word during a crash. Wait for the saved indicator or export before closing. Starting a new run replaces the saved sample panel after confirmation when needed.
 - Storage failures are surfaced; if stored data cannot be restored, saving is disabled to avoid overwriting it. Export any new work before closing.
-- Browser storage may be evicted. There is no cross-device sync, hosted backend, service-worker offline reload guarantee, or paid/live model integration.
+- Browser storage may be evicted. There is no cross-device sync or service-worker offline reload guarantee. The backend proxies optional paid OpenAI requests and stores no story database.
 - Local extraction does not verify truth or reliably resolve negation, pronouns, aliases, narrative time, or who knows a fact. Writers set those fields. Learned embeddings, model-based extraction, and claims of retrieval/continuity improvement remain future work.
 - Knowledge filtering applies to retrieved memory; recent source prose is still story context and is not semantically redacted. Locking does not override branch, time, or knowledge eligibility. No live model adherence guarantee is claimed.
 
 ## Deploy on Vercel
 
-This release is a static, browser-local preview with offline sample generation. It needs no database or AI credentials. `npm run build` creates `dist/` from an explicit 16-file public-asset list; repository files, tests, reports, and environment files are excluded. `vercel.json` selects Other, runs `npm ci` and `npm run build`, serves `dist/`, and applies security and revalidation headers. The localhost server is not deployed.
+This release combines a browser-local editor with optional authenticated OpenAI writing. No hosted database is needed. `npm run build` creates `dist/` from an explicit 17-file public-asset list; repository files, tests, reports, and environment files are excluded. `vercel.json` selects Other, runs `npm ci` and `npm run build`, serves `dist/`, and applies security and revalidation headers. The localhost server is not deployed. Vercel separately bundles `api/story.js` and its server-only SDK dependencies as a Node.js function. AI configuration/status and error responses use no-store caching.
 
 Import `vishalgwu/StoryFlow` into the intended Vercel team with `main` as the production branch. Test the deployed HTTPS origin before sharing it. GitHub Actions checks the package and runs browser regressions against `dist/` using `STORYFLOW_SERVE_DIST=1`. The same variable can be set locally before `npm start` to inspect the built output.
 
-Drafts are stored in IndexedDB on the current browser origin, not in Vercel. Export from localhost before switching domains and import that backup on the deployed site. Preview URLs and a custom domain have separate storage. Live AI, cloud sync, and accounts remain separate future work.
+Drafts are stored in IndexedDB on the current browser origin, not in Vercel. Export from localhost before switching domains and import that backup on the deployed site. Preview URLs and a custom domain have separate storage. AI writing needs the environment setup above; cloud sync and per-user accounts remain future work.
 
 ## License
 

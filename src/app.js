@@ -7,6 +7,7 @@ import { createNavigation } from './navigation.js';
 import { openStorage, loadSession, saveSession, listStories, loadStory } from './storage.js';
 import { snapshot } from './session.js';
 import { Generation, offlineContinuation } from './generation.js';
+import { streamStory } from './live-ai.js';
 
 const $ = id => document.getElementById(id);
 let editor, generation, db, working = null, proposal = null;
@@ -17,6 +18,7 @@ let memory;
 let review;
 let canvas;
 let switchingStory = false;
+let aiConnection = null, aiAbort = null;
 const showError = (error, source = 'action') => { errorSource = source; $('error').textContent = error.message; $('error').hidden = false; };
 const clearError = () => { errorSource = null; $('error').hidden = true; };
 const savedText = () => working ? 'Recovery checkpoint saved — paragraph not applied' : 'Saved in this browser';
@@ -33,6 +35,9 @@ function updateControls() {
   $('undo').disabled = !writable || !!working || !editor.undoStack.length;
   $('redo').disabled = !writable || !!working || !editor.redoStack.length;
   $('stop').disabled = !running;
+  $('ai-generate').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !aiConnection?.configured;
+  $('ai-passage').disabled = $('ai-mode').value !== 'rewrite' || running;
+  $('ai-apply').disabled = !writable || !!working || running || !proposal?.ai || proposal.status !== 'ready' || proposal.projectId !== editor.project.id || proposal.branchId !== editor.project.branchId || proposal.ai.baseRevisionId !== editor.project.revision;
   $('keep').disabled = !writable || running || !!working || !proposal?.text.trim() ||
     ['complete', 'applied'].includes(proposal.status) || proposal.projectId !== editor.project.id || proposal.branchId !== editor.project.branchId;
   $('export').disabled = false;
@@ -110,7 +115,7 @@ async function changeStory(id = null) {
   finally { switchingStory = false; document.querySelector('main').inert = false; updateControls(); }
   if (!id) { $('title').focus(); $('title').select(); }
 }
-function focusEdit() { document.querySelector('textarea:not([readonly])')?.focus(); }
+function focusEdit() { document.querySelector('#paragraphs textarea:not([readonly])')?.focus(); }
 function beginEdit(paragraph) {
   if (!writable || working) return;
   working = { paragraphId: paragraph.id, text: paragraph.text };
@@ -162,14 +167,22 @@ function render() {
     input.tabIndex = input.readOnly ? -1 : 0;
     section.append(label, prose, input, actions); $('paragraphs').append(section);
   });
+  const selected = $('ai-passage').value;
+  $('ai-passage').replaceChildren(...editor.project.paragraphs.map((p, index) => {
+    const option = document.createElement('option'); option.value = p.id; option.textContent = `Passage ${index + 1}`; return option;
+  }));
+  if (editor.project.paragraphs.some(p => p.id === selected)) $('ai-passage').value = selected;
   renderProposal(); updateControls(); explorer?.render(); memory?.render(); review?.render(); canvas?.render();
 }
 function renderProposal() {
   $('proposal').hidden = !proposal; $('preview').textContent = proposal?.text || '';
+  $('proposal-heading').textContent = proposal?.ai ? 'OpenAI writing proposal' : 'Recoverable sample';
+  $('keep').hidden = !!proposal?.ai; $('ai-apply').hidden = !proposal?.ai;
   $('sample-context').hidden = !proposal?.context;
   if (proposal) {
     const branch = editor.workspace.branches.find(b => b.id === proposal.branchId);
     $('proposal-origin').textContent = `From ${branch?.name || 'another project'}${proposal.branchId !== editor.project.branchId ? ' — switch to that branch to add it' : ''}`;
+    if (proposal.ai) $('proposal-origin').textContent += ` · ${proposal.ai.model} · ${proposal.ai.mode} · ${proposal.status}${proposal.ai.baseRevisionId !== editor.project.revision ? ' — draft changed; generate again before applying' : ''}`;
   }
 }
 function download(content, name, type) {
@@ -259,7 +272,7 @@ $('generate').onclick = async () => {
   }
   finally { running = false; renderProposal(); changed(); await persist(); }
 };
-$('stop').onclick = () => { generation.cancel(); if (proposal) proposal.status = 'canceled'; changed(); };
+$('stop').onclick = () => { generation.cancel(); aiAbort?.abort(); if (proposal) proposal.status = 'canceled'; changed(); };
 $('keep').onclick = () => {
   if ($('keep').disabled) return;
   try { editor.append(proposal.text, 'offline', proposal.id, proposal.context || null); proposal.status = 'applied'; render(); changed(); $('run-status').textContent = 'Sample added to current draft.'; }
@@ -267,6 +280,68 @@ $('keep').onclick = () => {
 };
 $('download-partial').onclick = () => download(proposal?.text || '', 'storyflow-sample.txt', 'text/plain');
 $('sample-context').onclick = () => { if (proposal?.context) memory.showContext(proposal.context); };
+async function checkAIConnection() {
+  try {
+    const response = await fetch('/api/story', { cache: 'no-store' });
+    if (!response.ok) throw new Error('AI connection could not be checked.');
+    const config = await response.json();
+    if (typeof config.configured !== 'boolean' || typeof config.model !== 'string') throw new Error('Invalid AI configuration response.');
+    aiConnection = config;
+    $('ai-connection').textContent = config.configured ? `OpenAI is configured · ${config.model}. Enter your private studio access code below.` : 'Setup needed: add OPENAI_API_KEY and STORYFLOW_ACCESS_CODE (at least 24 characters) in Vercel, then redeploy. For localhost, use .env.local and restart npm start.';
+    $('generation-mode').textContent = config.configured ? 'OpenAI is available in AI writing above. Demo sample still inserts generic practice text.' : 'AI continuation unavailable. Demo sample inserts generic practice text; it does not continue your plot.';
+  } catch { aiConnection = null; $('ai-connection').textContent = 'AI connection unavailable. Check the server, then choose Check connection.'; }
+  updateControls();
+}
+$('ai-reconnect').onclick = checkAIConnection;
+$('ai-mode').onchange = updateControls;
+$('ai-generate').onclick = async () => {
+  if ($('ai-generate').disabled) return;
+  const code = $('ai-access').value;
+  if (code.length < 24 || code.startsWith('sk-')) { showError(new Error('Enter the private studio access code, not your OpenAI API key. The API key belongs only in Vercel or .env.local.')); return; }
+  if (proposal?.text.trim() && !['complete', 'applied'].includes(proposal.status) && !confirm('Replace the previous proposal? Export its text first if you need a separate copy.')) return;
+  let operation;
+  try {
+    const context = memory.prepare();
+    if (context.status !== 'ready') throw new Error('The memory context is blocked. Increase its budget or resolve locked facts before generation.');
+    operation = generation.begin(context);
+    const mode = $('ai-mode').value, paragraphId = mode === 'rewrite' ? $('ai-passage').value : null;
+    const passage = editor.project.paragraphs.find(p => p.id === paragraphId)?.text || '';
+    const instructions = $('ai-instructions').value.trim();
+    const body = { mode, draft: operation.draft.paragraphs.map(p => p.text).join('\n\n'), context: context.prompt, instructions, passage };
+    if (body.draft.length > 40000 || body.context.length > 20000) throw new Error('This request is too large: use a draft of up to 40,000 characters and a smaller memory context budget.');
+    if (!(body.draft.trim() || instructions) || (mode === 'rewrite' && (!passage.trim() || !instructions))) throw new Error('Provide an opening or premise. For a rewrite, select a non-empty passage and describe your changes.');
+    proposal = { id: operation.id, projectId: operation.projectId, branchId: operation.branchId, text: '', status: 'running', context, ai: { mode, paragraphId, baseRevisionId: operation.revision, model: aiConnection.model, instructions } };
+    aiAbort = new AbortController(); running = true; clearError(); renderProposal(); changed();
+    $('run-status').textContent = 'OpenAI is writing. Your saved prose is unchanged.';
+    if (!await persist()) throw new Error('Save the current draft successfully before sending it to OpenAI.');
+    let chunks = 0;
+    for await (const event of streamStory(body, code, aiAbort.signal)) {
+      if (operation.status !== 'running') break;
+      if (event.type === 'start') proposal.ai.model = event.model;
+      else { operation.text += event.text; proposal.text = operation.text; renderProposal(); if (++chunks % 8 === 0) { changed(); await persist(); } }
+    }
+    const p = editor.project;
+    const same = operation.status === 'running' && p.id === operation.projectId && p.branchId === operation.branchId && p.revision === operation.revision && editor.epoch === operation.epoch;
+    proposal.status = same ? 'ready' : operation.status === 'canceled' ? 'canceled' : 'stale';
+    operation.status = proposal.status;
+    $('run-status').textContent = same ? 'AI proposal ready. Choose Review AI text in editor, then Save changes to accept it.' : 'Draft changed or generation stopped. Output is kept separately and was not applied.';
+  } catch (error) {
+    if (proposal?.ai && operation && proposal.id === operation.id) { proposal.status = aiAbort?.signal.aborted ? 'canceled' : 'failed'; operation.status = proposal.status; }
+    if (error.name !== 'AbortError') showError(error);
+    $('run-status').textContent = 'AI output was not applied. Partial text, if any, is kept separately.';
+  } finally { running = false; aiAbort = null; renderProposal(); changed(); await persist(); }
+};
+$('ai-apply').onclick = () => {
+  if ($('ai-apply').disabled) return;
+  try {
+    const text = proposal.text, target = proposal.ai.paragraphId;
+    if (proposal.ai.mode === 'continue' && !(editor.project.paragraphs.length === 1 && !editor.project.paragraphs[0].text.trim())) editor.append('');
+    const paragraph = target ? editor.project.paragraphs.find(p => p.id === target) : editor.project.paragraphs.at(-1);
+    if (!paragraph) throw new Error('The selected passage is no longer available. Generate again.');
+    proposal.status = 'applied'; beginEdit(paragraph); working.text = text; render(); changed(); focusEdit();
+    $('run-status').textContent = 'Review and edit the AI text. Save changes accepts it; Cancel edit keeps the saved passage unchanged.';
+  } catch (error) { showError(error); }
+};
 addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
 addEventListener('keydown', event => {
   if (switchingStory) return;
@@ -299,6 +374,7 @@ async function openEditor(hasLock) {
     onMutation: () => { render(); changed(); }, onBeginWriting: () => beginEdit(editor.project.paragraphs.at(-1)), onError: showError });
   render();
   createNavigation();
+  checkAIConnection();
   if (!hasLock && db) { try { await refreshStories(); } catch (error) { showError(error); } }
   if (!hasLock) {
     $('save-status').textContent = 'Read-only — another tab is editing';

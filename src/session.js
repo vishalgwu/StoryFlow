@@ -27,12 +27,19 @@ export function validateSession(value) {
     throw new Error('Invalid paragraph recovery draft.');
   }
   const proposal = value.proposal;
-  if (proposal !== null && (!proposal || Object.keys(proposal).some(k => !['id', 'projectId', 'branchId', 'text', 'status', 'context'].includes(k)) ||
+  if (proposal !== null && (!proposal || Object.keys(proposal).some(k => !['id', 'projectId', 'branchId', 'text', 'status', 'context', 'ai'].includes(k)) ||
       !['id', 'projectId', 'branchId'].every(key => typeof proposal[key] === 'string' && proposal[key].length > 0 && proposal[key].length <= 100) ||
       typeof proposal.text !== 'string' || proposal.text.length > 20_000 ||
-      !['running', 'canceled', 'stale', 'failed', 'complete', 'interrupted', 'applied'].includes(proposal.status))) {
+      !['running', 'canceled', 'stale', 'failed', 'complete', 'interrupted', 'applied', 'ready'].includes(proposal.status))) {
     throw new Error('Invalid continuation recovery draft.');
   }
+  if (proposal?.ai !== undefined) {
+    const ai = proposal.ai;
+    if (!ai || Object.keys(ai).length !== 5 || !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions'].every(key => Object.hasOwn(ai, key)) ||
+        !['continue', 'rewrite'].includes(ai.mode) || ![ai.baseRevisionId, ai.model].every(value => typeof value === 'string' && value.length > 0 && value.length <= 120) ||
+        typeof ai.instructions !== 'string' || ai.instructions.length > 2000 ||
+        (ai.mode === 'continue' ? ai.paragraphId !== null : typeof ai.paragraphId !== 'string' || !ai.paragraphId || ai.paragraphId.length > 100)) throw new Error('Invalid AI proposal recovery.');
+  } else if (proposal?.status === 'ready') throw new Error('Invalid AI proposal status.');
   if (proposal?.context !== undefined) validateContextRecord(proposal.context);
   return structuredClone({ ...value, project });
 }

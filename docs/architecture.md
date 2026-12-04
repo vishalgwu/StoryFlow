@@ -1,3 +1,17 @@
+# v0.8.0 addendum: authenticated OpenAI writing
+
+The browser-native editor now uses an optional same-origin `/api/story` Node.js endpoint. `api/story.js` is Vercel's entry point; `server/story-ai.js` shares request validation, authentication, prompting and streaming with localhost. `src/live-ai.js` decodes bounded NDJSON frames. AI SDK 7.1.1 and OpenAI provider 4.0.130 are server-only runtime dependencies. Public build output contains 17 allowlisted assets and no SDK, credentials or server implementation.
+
+The server checks a private 24–512 character access code using timing-safe digests, validates origins/body limits and restricts the model/provider to server settings. OpenAI is called directly with bounded output, timeout, no retries, no stored Responses object, and no tools. Server error messages omit provider trace/request details. Per-instance concurrency/cooldown is supplementary; it is not distributed rate limiting or an account-level spending cap. Local environment files load only in the localhost server; Vercel uses project environment variables.
+
+AI request ownership captures project/branch/revision/epoch plus the exact prepared memory context. Proposals share the existing format-v2 recovery envelope with a validated optional `ai` metadata object and `ready` status. Old records still load unchanged. The metadata has only mode, target paragraph ID, base revision ID, model and writer instructions. Secrets are not in the recovery structure. A changed draft or branch blocks applying stale output. Stop and disconnect abort the stream; failures preserve partial text separately without offline fallback.
+
+AI text is a proposal, not an automatic generated revision. Review AI text opens the existing unapplied paragraph editor. Only Save changes creates the ordinary writer-approved manual revision. Cancel preserves saved prose (for an appended continuation, an empty new passage can remain and can be undone). Portable schema-v4 exports preserve accepted prose and manual revision history; AI session/request metadata and unapplied proposals are not part of portable project exports. This is an explicit current limitation rather than a claim of permanent model-level provenance or billing records.
+
+The sections below describe the earlier local-only milestones and should be read as historical architecture context.
+
+---
+
 # Architecture decision: editor, immutable branches, and evidence-backed memory
 
 ## Scope and stack
