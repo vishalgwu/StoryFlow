@@ -19,6 +19,7 @@ let review;
 let canvas;
 let switchingStory = false;
 let aiConnection = null, aiAbort = null;
+let shownAIProposal = null;
 const showError = (error, source = 'action') => { errorSource = source; $('error').textContent = error.message; $('error').hidden = false; };
 const clearError = () => { errorSource = null; $('error').hidden = true; };
 const savedText = () => working ? 'Recovery checkpoint saved — paragraph not applied' : 'Saved in this browser';
@@ -175,6 +176,9 @@ function render() {
   renderProposal(); updateControls(); explorer?.render(); memory?.render(); review?.render(); canvas?.render();
 }
 function renderProposal() {
+  const output = proposal?.ai ? $('ai-output') : $('sample-output');
+  if ($('proposal').parentElement !== output) output.append($('proposal'));
+  if (proposal?.ai && shownAIProposal !== proposal.id) { $('ai-writing').open = true; shownAIProposal = proposal.id; }
   $('proposal').hidden = !proposal; $('preview').textContent = proposal?.text || '';
   $('proposal-heading').textContent = proposal?.ai ? 'OpenAI writing proposal' : 'Recoverable sample';
   $('keep').hidden = !!proposal?.ai; $('ai-apply').hidden = !proposal?.ai;
@@ -381,7 +385,7 @@ async function openEditor(hasLock) {
     showError(new Error('Another StoryFlow tab owns this draft, or editing locks are unavailable. Close the editing tab and reload to edit here.'));
     return;
   }
-  if (proposal && !['complete', 'applied'].includes(proposal.status)) $('run-status').textContent = 'Recovered sample. Review it before adding to your draft.';
+  if (proposal && !['complete', 'applied'].includes(proposal.status)) $('run-status').textContent = proposal.ai ? 'Recovered AI proposal. Only ready proposals can be reviewed in the editor; interrupted output remains separate.' : 'Recovered sample. Review it before adding to your draft.';
   if (working) $('run-status').textContent = 'Recovered an unapplied paragraph edit. Save or cancel it to continue.';
   if (db) { changed(); await persist(); }
   else $('save-status').textContent = 'Storage unavailable — export a backup';

@@ -27,6 +27,7 @@ test('OpenAI continuation previews first, carries actual story/directions, and s
   expect(request.postDataJSON().draft).toBe(original); expect(request.postDataJSON().instructions).toContain('rescue');
   expect(request.headers().authorization).toBe(`Bearer ${code}`);
   await expect(passage(page)).toHaveValue(original); await expect(page.locator('#paragraphs textarea')).toHaveCount(1);
+  await expect(page.locator('#ai-output #preview')).toHaveText(fresh);
   await page.locator('#ai-apply').click(); await expect(passage(page, 2)).toHaveValue(fresh);
   await expect(page.locator('#ai-generate')).toBeDisabled();
   await passage(page, 2).fill(fresh + ' The boy called from somewhere beyond the ridge.');

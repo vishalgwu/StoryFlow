@@ -24,6 +24,7 @@
         <label for="ai-passage">Passage to rewrite</label><select id="ai-passage" disabled></select>
         <label for="ai-instructions">Directions and references</label><textarea id="ai-instructions" maxlength="2000" rows="3" placeholder="Keep the rescuer facing the lion. Build tension, avoid repeating the opening, and continue the search for the boy."></textarea>
         <button id="ai-generate" class="primary" disabled>Generate with OpenAI</button>
+        <div id="ai-output"></div>
         <p class="hint">Uses your OpenAI API credits. Up to 2,000 output tokens per request (including model reasoning). The access code stays in this tab and is never included in backups. Finish or cancel a paragraph edit before generating.</p>
       </details>
       <div class="toolbar"><span id="save-status" role="status">Opening draft…</span><div><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="save" disabled>Save draft</button><button id="retry" hidden>Retry saving</button></div></div>
@@ -49,7 +50,7 @@
       <div class="notice"><strong>Offline template demo</strong><p>Samples use a fixed fictional traveler and choose an unused generic template, including when older samples contain different names. They are writing exercises, not intelligent continuations: plot instructions and memory rules are not interpreted. This Demo sample action makes no model or network calls. OpenAI writing is a separate action above.</p></div>
 
       <p id="run-status" role="status">Ready when you are.</p>
-      <section id="proposal" hidden><h2 id="proposal-heading">Recoverable sample</h2><p id="proposal-origin" class="hint"></p><p id="preview"></p><button id="keep" disabled>Add to current draft</button><button id="ai-apply" hidden disabled>Review AI text in editor</button><button id="sample-context" hidden>Inspect sample context</button><p class="hint">Output is checkpointed in this browser. A new run replaces this panel; export its text to keep a separate copy. AI text is never saved over your prose automatically.</p><button id="download-partial">Export sample text</button></section>
+      <div id="sample-output"><section id="proposal" hidden><h2 id="proposal-heading">Recoverable sample</h2><p id="proposal-origin" class="hint"></p><p id="preview"></p><button id="keep" disabled>Add to current draft</button><button id="ai-apply" hidden disabled>Review AI text in editor</button><button id="sample-context" hidden>Inspect sample context</button><p class="hint">Output is checkpointed in this browser. A new run replaces this panel; export its text to keep a separate copy. AI text is never saved over your prose automatically.</p><button id="download-partial">Export sample text</button></section></div>
       <hr><h2>Keep a copy</h2><p>Browser storage can be cleared. Export a backup of your draft.</p>
       <button id="export" disabled>Export project</button><button id="import" disabled>Import project</button><input id="file" type="file" accept=".json,application/json" hidden>
       <button id="new-project" disabled>New project</button>
