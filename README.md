@@ -1,310 +1,265 @@
 # StoryFlow
 
-An explainable narrative studio that helps writers steer AI-generated stories, explore alternative story paths, and inspect the evidence behind story memory and continuity suggestions.
+A local-first writing studio for individual fiction writers: edit safely, explore alternative branches, inspect evidence-linked story memory, and review optional OpenAI writing before accepting it.
 
-The writer retains final authority over the prose and the facts of the story.
+[Live studio](https://storyflow-virid.vercel.app/) · [Verification](VERIFICATION.md) · [Release notes](RELEASE_NOTES.md) · [Original project blueprint](Story-Steer-Project-Handoff.pdf)
 
-## Current status
+## Project status
 
-**v0.8.0 adds server-side OpenAI writing.** Expand **AI writing · Continue or rewrite** above the editor. Generate a continuation using your draft/directions/references, or rewrite one selected passage. Output streams into a recoverable proposal. Choose **Review AI text in editor**, make any edits, then **Save changes** to accept; **Cancel edit** preserves the saved passage. There is no automatic replacement of your story. The separate Demo sample remains offline.
+**Version: 0.8.0. Goal audit: December 4, 2026.**
 
-### Connect your OpenAI API credits
+The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering and its comparison study are still missing; memory and continuity review are conservative local baselines. There is no measured whole-project completion percentage.
 
-In Vercel → StoryFlow → Settings → Environment Variables, add these for Production (and separately for Preview only if you need AI on previews), then **redeploy**:
-
-| Variable | Value |
-| --- | --- |
-| `OPENAI_API_KEY` | Your OpenAI API key; store as Secret |
-| `STORYFLOW_ACCESS_CODE` | Your own random private code, 24–512 characters; store as Secret |
-| `OPENAI_MODEL` | Optional model ID; defaults to `gpt-6.2-sol` |
-
-The default model was verified against the [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6.2-sol). Requests go directly to OpenAI using your existing credits through AI SDK 7.1.1 / OpenAI provider 4.0.130, without a gateway billing account.
-
-For localhost, copy `.env.example` to **`.env.local` in the project root**, fill those values, run `npm ci`, then `npm start`. Existing process environment values take priority; `.env` is supported as a fallback. Restart the server after changing environment files. `.env.local` and other secret environment files are gitignored and excluded from public build assets. Never use a public/client-prefixed key or put the API key in the web form.
-
-The setup status identifies missing/empty keys or an invalid studio-code length without revealing secret values. After deployment/restart, expand AI writing and choose **Check connection**. Enter only `STORYFLOW_ACCESS_CODE` in the password field; the API key never leaves the server. For **Continue story at the end**, provide a saved opening or a premise in Directions and references. For **Rewrite a selected passage**, choose the passage and describe changes. Approved story memory is included using the current branch's prepared context. Ordinary prose references and writer directions are sent with the request; they are not automatically approved as memory facts.
-
-### AI limits and data handling
-
-Each request is one model call, capped at 2,000 output tokens (including model reasoning), a 45-second server timeout, no automatic retries, a 40,000-character draft, 20,000-character prepared context, 2,000-character directions, and a 20,000-character selected passage/output. GPT-5/6 models use low reasoning effort. Large requests fail clearly instead of silently truncating the story. Model access and pricing depend on your OpenAI account.
-
-The private studio code protects your credits on the public URL. It is a single-studio shared secret, not a multi-user account system. A per-instance concurrent-request/cooldown guard reduces accidental repeats; it is not a distributed spending limit. Configure project spend controls in OpenAI. Stop/disconnect attempts to cancel upstream generation; already processed tokens may still be billed.
-
-Draft, prepared context, directions and selected passage are sent to OpenAI only when you generate. The server sets `store: false`, which disables stored Responses objects; this is not a claim of zero provider data retention. API keys are never sent to the browser or exposed in app errors. The studio access code remains in the input in the current tab and is excluded from checkpoints, exports and requests to OpenAI. Do not save that code in browser password storage if you do not want the browser to retain it.
-
-AI output and non-secret request metadata recover in the active browser session. Interrupted/failed output is not applied; changed prose/branch ownership blocks applying a completed stale proposal. Reviewed and saved AI prose becomes an ordinary writer-approved manual revision with undo/recovery. Portable project JSON contains the saved prose and existing story history, not AI request billing/usage logs or the unaccepted AI proposal; export proposal text separately if needed. Model quality and continuity are not guaranteed. A repetition guard rejects unchanged rewrites and continuations that repeat substantial saved sentences, but is not a complete semantic repetition detector.
-
-Validation uses mock responses, including the real SDK's OpenAI Responses adapter. A genuine account/credit/model acceptance check still requires the owner to configure the two secrets and exercise AI writing. Missing configuration disables the AI action and leaves local writing available.
-
-**v0.7.0:** Use **+ New story** above the editor for a blank draft. **Your stories → Open story** returns to previous stories, including their branches, memory, reviews, and recoverable samples. Finish or cancel paragraph edits before switching. Up to 50 stories are kept in this browser; export each story for independent backups. Stories do not sync between devices or browsers.
-
-The repeated Mara continuation was a fixed offline fixture. As of v0.7.1, **Demo sample (not AI)** uses a fixed fictional traveler and skips templates already present even under different names. Character names are never guessed from your prose. **AI continuation unavailable** appears beside the action; it cannot meaningfully continue a rescue, jungle, or other plot. This is still a bounded local writing exercise, not AI: it does not understand plot instructions, enforce memory rules, or provide open-ended generation. Write an opening passage first; after eight samples, continue manually. Optional real OpenAI writing is available separately once the server secrets above are configured.
-
-**Phase 5 complete for the evaluated local preview. v0.6.0 adds the reference-inspired writing canvas and movable ⊕ story cursor.** The full local journey is tested from editing and branching through approved memory, offline continuation, cited continuity repair, reload, and export/import. Section navigation, keyboard focus, enlarged-text reflow, automated accessibility audits, in-app help, and reproducible evaluation are included. See [release notes](RELEASE_NOTES.md), [verification](VERIFICATION.md), [evaluation results](docs/evaluation.md), and [accessibility evidence](docs/accessibility.md).
-
-The reviewer supports explicit definite-object possession conflicts and matching can/cannot statements. It abstains on unsupported syntax, dialogue, uncertainty, temporal cues, and intervening recovery. Memory and review use conservative local rules. Memory extraction and continuity review remain local rules; learned embeddings, visual steering, and measured general continuity accuracy remain future work. AI writing alone makes model calls when configured.
-
-### Progress checkpoint
-
-**Phases 0–5 are complete for their documented local-preview scopes.** There is no measured whole-project completion percentage. OpenAI writing is now implemented separately; a real account verification, learned retrieval, and visual steering remain open.
-
-What works now:
-
-- A runnable local writing studio with a documented stack and separate UI, domain, storage, and generation modules.
-- A saved story library with one active project and multiple independent branches, title/paragraph editing, stable paragraph IDs, IndexedDB autosave, and explicit save status.
-- Explicit paragraph save/cancel, recovery checkpoints for unapplied edits, and branch-local undo/redo that appends immutable recovery revisions and survives reload.
-- Named branches, nested visual/list exploration, fork from an earlier revision, revision comparison, and recoverable restore. Archived branches keep their history and can be reopened.
-- Schema-v4 exports preserve revisions, paragraph versions, branches, archive states, recovery pointers, memory versions, source spans, and captured generation context. Schema-v1/v2/v3 projects and released browser records migrate automatically.
-- Pending/accepted/dismissed memory for characters, locations, relationships, world rules, events, threads, and knowledge. Established facts, inferences, and author plans remain distinct.
-- Branch-specific fact decisions, inclusive narrative-time ranges, reader/character knowledge, stale-evidence revalidation, and inspectable context inclusion/exclusion reasons.
-- A streamed offline sample with cancellation, checkpointed partial/stale output, and project/branch/revision ownership checks. Interrupted output is restored as a proposal, never automatically appended.
-- Retryable save errors, preservation of unreadable stored data, and a single-tab editing lock.
-- Bounded continuity review with cited conflicts, approval-only editable patches, undo, branch-local intentional exceptions, checkpoints, and prose-free trace exports.
-- Seventy-five Node regression tests, thirty reproducible evaluation cases, and fifty-six automated browser acceptance scenarios, plus a CI workflow. See [verification](VERIFICATION.md) for exact results and environment limits.
-
-The local preview release gate is complete. Live account/model verification, visual steering, held-out quality evaluation, writer studies, and manual assistive-technology testing remain open before the intended AI product can be released.
-
-The blueprint uses **Story Steer Studio** as the product name; **StoryFlow** is the repository name. Its references to an earlier prototype and historical test results are design context, not implemented features or verification results for this repository.
-
-Read the full [project blueprint and implementation handoff](Story-Steer-Project-Handoff.pdf) for the proposed requirements, architecture, acceptance criteria, evaluation plan, and open decisions.
-
-## The concept
-
-StoryFlow is intended for individual fiction writers working on short stories and chapters. It combines direct control over AI continuations with recoverable story history and evidence-backed memory.
-
-The intended writing journey is:
-
-1. Create a premise, open an example, or edit a draft.
-2. Select relevant passages and adjust narrative steering controls.
-3. Generate a continuation, with streaming and cancellation.
-4. Fork an alternative and compare it with the original.
-5. Inspect and approve proposed story facts.
-6. Review possible continuity conflicts and choose whether to apply suggested repairs.
-7. Save and export the project with its history.
-
-## Planned signature features
-
-### Safe editing and visual branches
-
-Edit paragraphs with undo/redo and stable identities. Explore alternatives through immutable revisions and independent branches. Compare, name, reopen, and restore versions without erasing later work.
-
-Every generation will belong to a specific project, branch, and base revision. A delayed or canceled response must never overwrite newer writing or land in another branch.
-
-### Evidence-backed story memory
-
-Track characters, places, relationships, world rules, events, unresolved threads, and character knowledge. Proposed facts will link to supporting passages and remain subject to writer approval.
-
-Memory must respect branch ancestry and narrative time. Events from a sibling branch must not leak into the active story, and reader knowledge must remain distinct from character knowledge. When supporting prose changes, dependent evidence must be marked stale.
-
-### Bounded continuity review
-
-Review a selected passage range against eligible accepted facts. Supported local findings cite both source passages, explain uncertainty, and propose a minimal edit.
-
-The writer can apply an edited replacement, dismiss a finding, or record an intentional exception. Proposed edits require approval and must match the exact current branch, revision, fact decision, and passage. Reviews have cancellation and explicit resource budgets.
-
-## Design principles
-
-- Keep the story canvas central and supporting panels optional.
-- Preserve a recovery path for generated changes and edits.
-- Separate writer intent, established facts, model inferences, and evaluation estimates.
-- Make included context and supporting evidence inspectable.
-- Provide keyboard alternatives, visible focus, and accessible status feedback.
-- Label offline template output and disclose where story text is sent.
-- Keep credentials out of project exports and ordinary logs.
-
-## Proposed architecture
-
-Begin with a browser-first application and clear boundaries between the interface, domain rules, persistence, context assembly, and generation orchestration.
-
-- **Persistence:** IndexedDB for structured projects and revisions; small preferences in localStorage; validated, versioned import/export.
-- **Generation:** provider adapters with explicit operation ownership, streaming, cancellation, usage reporting, and recoverable partial output.
-- **Context:** budgeted recent prose, approved facts, selected excerpts, and retrieved evidence, filtered by branch and narrative time.
-- **Memory:** source-linked records; summaries and embeddings support retrieval rather than replace authoritative prose.
-- **Optional backend:** introduce only when managed model access, durable reviews, cross-device projects, or collaboration requires it.
-
-The implementation uses browser-native JavaScript modules, HTML/CSS, IndexedDB, Web Locks, and Node's built-in HTTP server and test runner. The frontend stays browser-native; the OpenAI server route uses pinned AI SDK runtime dependencies, and an allowlisted build packages public assets. Playwright is a pinned development-only dependency for browser regression tests. See [the architecture decision](docs/architecture.md). Vercel hosts the static frontend and an authenticated Node.js AI function. Application state, story memory, and model prompt/KV caches are separate concerns.
-
-## Implementation roadmap
-
-| Phase | Focus | Status | Release gate |
-| --- | --- | --- | --- |
-| 0 | Independent scaffold and documented stack | Complete | App runs locally and its own checks pass |
-| 1 | Editor integrity, persistence validation, undo, cancellation | Complete for the local single-draft scope | Save/cancel, undo/reload, import safety, cancellation, stale ownership, and storage-failure scenarios pass automated checks |
-| 2 | Immutable revisions and visual branches | Complete for the local branch workflow | Fork, compare, restore, migration, and export preserve independent histories; browser switching cannot accept stale completions |
-| 3 | Approved, passage-linked story memory | Complete for the local baseline | Approval/evidence links, distant retrieval, branch/time/knowledge filtering, stale revalidation, context budgets, and persistence are tested |
-| 4 | Bounded continuity review | Complete for the conservative local baseline | Findings cite evidence and patches require approval and valid preconditions |
-| 5 | Evaluation, accessibility, and release polish | Complete for the local preview | Local journey, reproducible evaluation, axe audits, keyboard/reflow, recovery and release documentation pass; broader product research remains open |
-
-Phase 6 in the blueprint is optional, evidence-driven expansion (for example, cross-device sync or collaboration), beyond the initial product described above. It has not started.
-
-Demo samples use deterministic local templates; optional OpenAI writing uses server-side streaming and approval before saving. Node and browser tests verify branch switching, including switch-away-and-back during a running stream. Attention anchors do not yet exist and their remapping rules will be implemented with steering. Automatic merging, simultaneous collaboration, social features, multimedia generation, and foundation-model training are outside the initial scope.
-
-## Validation and evaluation plan
-
-Current checks cover import validation, branch isolation, revision ownership, cancellation, stale patches, persistence failures, recoverable partial streams, and the complete local writing journey. `npm run evaluate` reproduces 20 continuity and 10 memory fixtures and fails on an unreviewed baseline change. On this small synthetic continuity set: 6 true positives, 0 false positives, 4 false negatives, 10 true negatives (100% precision, 60% recall). All 6 emitted findings have exact citations; 10/10 memory inclusion cases match expectations. These are development fixtures, not general quality estimates.
-
-Product evaluation should compare visual steering with a prompt-box baseline under comparable model and context budgets. Memory retrieval and continuity review should be measured separately, including false positives, wrong-branch leakage, and abstention. Benefits remain hypotheses until evaluated; historical prototype checks do not count as current results.
-
-## Repository contents
+OpenAI continuation and passage rewriting are implemented behind a server-side API, but a real account/model writing test has not been completed. At this audit, the production API reported:
 
 ```text
-StoryFlow/
-|-- index.html, styles.css           Writing studio interface
-|-- src/app.js                       UI coordination and serialized saves
-|-- src/domain.js                    Project validation and reversible editing
-|-- src/history.js                   Immutable revision graph and branch rules
-|-- src/cursor.js                    Exact word boundaries and validated story prefixes
-|-- src/canvas.js                    Draggable/keyboard story cursor and canvas UI
-|-- src/explorer.js                  Branch tree, revision inspection, and comparison UI
-|-- src/memory.js                    Memory lifecycle, evidence, retrieval, and budgets
-|-- src/memoryui.js                  Approval queue, evidence inspector, and context preview
-|-- src/review.js                    Bounded review, citations, budgets, and patch validation
-|-- src/reviewui.js                  Findings, approval, exceptions, and trace UI
-|-- src/session.js                   Validated recovery snapshots and migration
-|-- src/storage.js                   IndexedDB persistence
-|-- src/generation.js                Request ownership and offline fixture
-|-- server.mjs                       Loopback-only development server
-|-- tests/                           Domain, HTTP, and browser regression checks
-|-- playwright.config.js             Isolated browser regression configuration
-|-- .github/workflows/checks.yml      Checks on main pushes and pull requests
-|-- evaluation/                     Labelled synthetic cases, runner, and baseline report
-|-- RELEASE_NOTES.md                 Local preview release scope and upgrade guidance
-|-- docs/evaluation.md               Measured results and unperformed product research
-|-- docs/accessibility.md            Automated evidence and manual follow-up
-|-- docs/architecture.md             Initial stack decision and limitations
-|-- VERIFICATION.md                  Executed checks and manual acceptance paths
-|-- Story-Steer-Project-Handoff.pdf   Detailed implementation blueprint
-`-- LICENSE                         MIT license
+STORYFLOW_ACCESS_CODE must contain 24–512 characters.
 ```
 
-## Getting started
+This is a dated deployment finding, not a permanent feature limitation. Fix the Production variable and redeploy; use **AI writing → Check connection** to see the current status. A configured status establishes the presence of required settings, not valid OpenAI credits, model access, or writing quality.
 
-Clone the repository and read the blueprint:
+Earlier releases described Phases 0–5 as complete **for their narrowed local-preview scopes**. That does not mean the original Phase 5 steering experiment, writer study, or full product release gate is complete. Historical evidence remains in RELEASE_NOTES and VERIFICATION; this README describes the current implementation.
 
-```sh
-git clone https://github.com/vishalgwu/StoryFlow.git
-cd StoryFlow
-```
+## What works, and what does not
 
-Use Node.js 22 or newer. No dependency installation is needed.
+| Area | Implemented now | Remaining against the project goal |
+| --- | --- | --- |
+| Editor and saved stories | Blank new stories; saved-story selector; title/passage editing; explicit save/cancel; IndexedDB autosave; recovery and undo/redo | Individual-story deletion; broader real-writer usability checks |
+| Story cursor | Movable ⊕ cursor, keyboard/pointer control, manual writing at an earlier word, safe prefix branches | Real OpenAI continuation at the selected cursor position; attention anchors and steering |
+| Branches and history | Immutable revisions, named/archived branches, nested explorer, prose comparison, restore, versioned export/import | Generation/steering settings comparison and richer AI provenance |
+| OpenAI writing | Continuation at the end; selected-passage rewriting; directions/references; prepared memory context; streaming proposals; approval before saving; cancellation and stale-output checks | Production setup and a genuine end-to-end model/account test; real-story quality evaluation |
+| Story memory | Pending/accepted/dismissed facts, quoted evidence, branch/time/character scope, stale-evidence handling, locks, inspectable context | Semantic retrieval, source-versioned summaries, and broader extraction/retrieval evaluation |
+| Continuity review | Bounded local workflow; cited explicit-possession and matching can/cannot conflicts; edited repairs, dismissal, intentional exceptions, undo | Wider conflict coverage and held-out evaluation; general narrative understanding is not implemented |
+| Visual steering | No dedicated steering controls | Anchors, weights/pins, tone/pace controls, edit-remapping rules, exact steering snapshots and measured effects |
+| Generation records and cost | Ownership IDs, model/directions/context in the current AI proposal, hard request limits, redacted errors | Durable per-run/revision provenance, prompt versions, actual usage/cost/timing, run-history export and service-wide controls |
+| Privacy and release evidence | Server-side API key, private studio code, safe text rendering, validated imports, local backups, automated checks | Story-deletion lifecycle, manual accessibility/browser checks, representative performance measurements, writer study and final demo materials |
 
-```sh
+The ⊕ cursor selects **where to write**. It does not change a model's internal attention. The **Demo sample** action inserts generic local practice text; it is not a plot-aware AI engine and is separate from OpenAI writing.
+
+## Run locally
+
+Use Node.js **22 or newer**; CI uses Node.js 24. Install dependencies from the committed lockfile:
+
+```bash
+npm ci
 npm start
 ```
 
-Use **Write**, **Branches**, **Memory**, **Continuity**, and **Help** to navigate the panels. A keyboard skip link reaches the editor. Help includes the writing journey, shortcuts, privacy, and recovery guidance.
+Open <http://127.0.0.1:4173>. Basic editing, branching, memory and local review work without an OpenAI key. The Node server is needed to load the app and to proxy optional AI requests; there is no service-worker guarantee that the hosted page reloads without a network connection.
 
-Open **http://127.0.0.1:4173** in a current browser with IndexedDB and Web Locks support. Use the server instead of opening `index.html` directly.
+For AI writing, copy `.env.example` to **`.env.local` in the project root**, then fill in your own values:
 
-- Choose **Edit passage**, then **Save changes** to apply or **Cancel edit** to restore its original prose. Unapplied edits are checkpointed after a short pause and return after reload.
-- **Save draft** applies the active paragraph edit and saves immediately. Title changes save automatically.
-- **Undo** and **Redo** survive reload and create recovery revisions on the active branch. **Ctrl/Cmd+Enter** saves a paragraph, **Escape** cancels it, and **Ctrl/Cmd+S** saves the draft. Outside text editing, **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z** navigate draft history.
-- Stopped, failed, or interrupted sample output returns in the review panel. It requires an explicit action to add to the current draft. A new run asks before replacing recoverable text.
-- **Retry saving** becomes available after a failed write. Export a backup while storage is unavailable.
-- A second tab opens read-only while another tab owns the draft. Close the owner and reload the other tab to edit there.
-
-Export a project JSON backup before clearing browser data or replacing a project. Export preserves the entire branch/revision graph; a visible unapplied edit becomes an export-only revision without changing the editor. If an edit cannot fit within the history limits, Export project backs up the committed graph and explicitly asks you to use **Export edit text** for the pending words. The separate sample panel still needs **Export sample text**. Import and **New project** keep one previous-project recovery copy for immediate Undo/Redo; that copy is replaced by the next project replacement and cleared by a prose, branch, memory, or review mutation.
-
-### Smooth navigation and motion
-
-v0.6.1 adds native smooth section navigation with a sticky active-section bar, readable writing typography, and an adaptive bottom action bar. Wheel and touch scrolling remain native. Fixed controls are measured so section headings and focused controls can scroll clear of them, including narrow screens and enlarged text. The writing bar becomes more compact when using supporting tools.
-
-The circle moves using a short transform transition; pointer dragging remains immediate and its edge scrolling scales with elapsed frame time. Keyboard Home/End and Return cursor to end reveal the selected story position on long drafts. The OS **Reduce motion** preference disables animated travel and smooth scrolling. These are interaction improvements, not a measured frame-rate or universal device-performance guarantee.
-
-### Write with the ⊕ story cursor
-
-The writing canvas follows the dark, minimal, monospace direction of [Story Steer Studio](https://story-steer-studio-visha.vishalfulsundar2024.chatgpt.site/) ([reference source](https://github.com/vishalgwu/story-steer-studio)). It adapts the writing interaction onto StoryFlow's existing immutable history and recovery system; it does not import the reference's provider integrations or steering dials.
-
-- Drag the ⊕ circle backward or forward to a word, or focus it and use Left/Right (Up/Down also work). Home selects the beginning; End, double-click, or **Return cursor to end** selects the end. Clicking a word also selects its boundary. Moving the cursor only changes the selection; later words dim without changing saved prose.
-- Click the circle to open its menu, then **Write a passage here**, or use **⊕ Write here** directly. At an earlier point, StoryFlow atomically creates a **Cursor alternative** branch with the exact prefix and a blank new passage. Your original ending stays on its original branch. Type and use normal **Save changes** / **Cancel edit**; unapplied writing uses the existing reload recovery. Cancel leaves the blank passage; Undo can recover the preceding revision.
-- **Demo sample** uses the offline sample engine. At an earlier point it creates the same safe prefix branch before preparing context and starting the existing stream. Generation cancellation/stale ownership checks and retained partial output still apply. If preparation fails, the prefix branch remains recoverable and the original is intact.
-- Double-click prose or choose **Edit passage** to revise existing words. Finish or cancel the edit before moving the writing cursor. Cursor writing is disabled in read-only tabs and while a generation runs.
-- Cursor selection is temporary and returns to the end after a revision, branch/project change, or reload. Its position is not portable export data; committed writing and alternative branches are.
-
-Design reference: [Story Steer Studio](https://story-steer-studio-visha.vishalfulsundar2024.chatgpt.site/) and its [source repository](https://github.com/vishalgwu/story-steer-studio).
-
-The circle is a continuation cursor, not a model-attention control. OpenAI writing uses the separate AI writing panel and appends at the end; tone/tension steering remains unfinished. Existing Branches, Memory, Continuity, backups, and Help remain available below the writing canvas and through the section links.
-
-### Explore branches and history
-
-1. Enter a **Branch name** and choose **Fork current draft**. An empty name creates a unique Alternative name. The original branch remains unchanged.
-2. Edit the new path and use **Active branch** or an **Open** button in the nested tree to switch paths. Save or cancel an unapplied paragraph edit first.
-3. Choose a revision in **Revision history** to inspect its prose, timestamp, source, and restoration provenance. Offline-generated revisions also retain their operation ID and explicitly empty model/steering settings.
-4. Use **Fork selected revision** to explore an earlier point. **Restore selected revision** creates a new revision on the current branch and keeps all intervening work. Restore and fork accept that branch's ancestors; sibling-only history is available for comparison rather than implicit restoration.
-5. Choose any two revisions under **Compare two revisions**. Removed text is struck through, added text is underlined, and passage moves are labeled. Comparison is by stable paragraph identity, not a word-level diff or automatic merge.
-6. To rename the active branch, enter a name and choose **Rename active branch**. Switch away before archiving it. **Reopen** makes an archived path available again without deleting its history.
-
-Running output stays owned by its original branch. Switching away and back still makes it stale; adding a retained sample requires an explicit action on its original branch.
-
-### Use evidence-backed story memory
-
-1. Save your prose, then choose **Suggest facts from draft**. Up to 40 local candidates are proposed per run. They quote saved sentences; suggested categories and entity names need writer review.
-2. Alternatively, choose an **Evidence passage**, select a quote in the saved passage, and choose **Propose selected evidence**. With no selection, the whole passage is used, up to 2,000 characters.
-3. Use **Open evidence** to inspect the immutable source paragraph with the exact support highlighted. Expand the card to edit its claim, category, type, entities, narrative-time range, and character knowledge.
-4. Choose **Approve memory**, **Dismiss memory**, or **Save proposal changes**. Saving changed fields resets approval to pending. Accepted plans and inferences are retained as separate records and are never authoritative continuation constraints. Only accepted facts can be locked.
-5. Set a topic/entity query, a writer-assigned narrative time step, and an optional character viewpoint; blank viewpoint means reader. Time ranges include both endpoints. Unspecified character knowledge is unknown, not automatically shared.
-6. Choose **Prepare context** to inspect facts included/excluded and why, source citations, recent prose excerpts, and the exact prepared context. The UTF-8 byte count is a conservative input-token estimate, not provider usage. Required instructions and eligible locked facts must fit the budget or the request is blocked.
-7. **Demo sample (not AI)** captures that context. The offline sample uses a fixed fictional role and selects an unused generic template; it does not copy approved claims or interpret their meaning. **Inspect sample context** shows the original snapshot even after later memory changes.
-
-Changing a supporting paragraph marks its facts stale. **Revalidate evidence** links the unchanged quote to its current passage version and resets approval; approve again after review. If the quote is gone or ambiguous, select fresh evidence and propose a new record. Undoing prose to its original version can make that exact source current again.
-
-A fork copies the current decision versions available at its selected revision. Later parent/sibling decisions do not leak into it. Child approval/dismissal changes only that branch. Historical forks walk earlier fact decisions when later decisions belong to later revisions. Decisions made at the same prose revision use the current decision at that revision; memory decisions do not create separate prose revisions.
-
-Memory form fields are saved only by **Save proposal changes** or **Approve memory**. Up to 100 in-memory form drafts are retained during navigation/rerenders, including focus preservation; they are not reload recovery or export data. Prose undo/redo does not undo memory decisions; make another explicit memory decision to revise one.
-
-### Review continuity
-
-1. Save prose and approve its supporting memory facts. Open **Continuity review**, choose a revision, passage range, narrative time, and reader/character viewpoint. Historical revisions are inspectable; applying a patch requires the exact current branch head.
-2. Set call, estimated-input-token, wall-time, and finding budgets, then start review. The local reviewer costs zero and makes no network calls. It checks only explicit possession and matching can/cannot conflicts; absence of findings does not establish consistency.
-3. Inspect both immutable passages and the uncertainty explanation. Edit **Proposed replacement**, then choose **Apply patch**, **Dismiss finding**, or enter a reason and mark an intentional exception. Applying changes exactly one passage, records an audit revision, and supports Undo. Other findings from that old base become stale; rerun review after an edit.
-4. Cancel at any time. Budget exhaustion retains partial findings that can still be approved if current. Canceled, failed, and interrupted runs retain inspectable findings but cannot apply them. Reload interrupts a running review without resuming it automatically. Writing and saving remain available during review.
-5. Download the review trace for settings, IDs, operations, estimated usage, abstention counts, and exit reason. It excludes prose, evidence quotes, and replacement text; project exports retain the full review. Exceptions suppress only the exact finding signature on that branch and can be reconsidered. They are not inherited by forks.
-
-Edited replacement/reason form drafts are session-only until a decision is saved. Review progress is checkpointed through the normal save queue. Starting a review clears the immediate previous-project undo backup, so export first for a durable backup. Input usage is a conservative byte-based estimate, not model billing. Relevant intervening context is bounded; excessive or ambiguous context leads to abstention.
-
-```sh
-npm run check
-# Reproduce the evaluation separately:
-npm run evaluate
-# Or run only the regression suite:
-npm test
+```dotenv
+OPENAI_API_KEY=
+STORYFLOW_ACCESS_CODE=
+OPENAI_MODEL=gpt-6.2-sol
 ```
 
-To run the browser suite, install development dependencies and a test browser:
+On PowerShell, `Copy-Item .env.example .env.local` creates the template; edit it privately. Restart `npm start` after changing values. Existing process environment variables take priority; `.env.local` is loaded before the fallback `.env`. Secret environment files are gitignored. Do not commit credentials or put them in a public/client-prefixed variable.
 
-```sh
-npm ci
-npx playwright install chromium
-npm run test:browser
+## Configure and deploy on Vercel
+
+The existing deployment is connected to [vishalgwu/StoryFlow](https://github.com/vishalgwu/StoryFlow), production branch `main`. The hosted editor stores stories in your browser, not in a Vercel database.
+
+In **Vercel → StoryFlow → Settings → Environment Variables**, configure these for **Production**:
+
+| Variable | Required | Value |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Yes, for AI writing | Your OpenAI API key; store as Secret |
+| `STORYFLOW_ACCESS_CODE` | Yes, for AI writing | Your own random private code, 24–512 characters; store as Secret |
+| `OPENAI_MODEL` | No | Exact OpenAI model ID; defaults to `gpt-6.2-sol` |
+
+Use the exact names. A duplicated or misspelled model-variable name is ignored. Add separate Preview configuration only if you need AI on previews; do not expose production credentials to untrusted preview code.
+
+**Save the variables and redeploy.** Existing deployments do not acquire changed settings automatically. In the app, expand **AI writing · Continue or rewrite**, choose **Check connection**, then enter only your private **studio access code**. Never paste the OpenAI API key into the app or chat. The default model is documented by [OpenAI](https://developers.openai.com/api/docs/models/gpt-6.2-sol); actual permissions and billing depend on your account.
+
+The build/deployment settings are defined in `vercel.json`:
+
+| Setting | Value |
+| --- | --- |
+| Framework | Other / `null` |
+| Install | `npm ci` |
+| Build | `npm run build` |
+| Public output | `dist/` |
+| Server function | `api/story.js`, maximum duration 60 seconds |
+
+`build.mjs` copies 17 explicitly allowlisted public assets. Server implementation, environment files, tests and repository documents are excluded from static output. Vercel separately bundles the AI function and its server-only dependencies. The localhost HTTP server is not deployed. API configuration, errors and streams use `no-store` caching.
+
+### Setup troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Missing/empty key diagnostic | Save a non-empty `OPENAI_API_KEY` for Production, then redeploy |
+| Access-code length diagnostic | Edit the **value** of `STORYFLOW_ACCESS_CODE` to 24–512 characters, save for Production and redeploy |
+| Unauthorized request | Enter the studio code matching that deployment, not the OpenAI key |
+| OpenAI credits/rate-limit error | Check OpenAI project billing and limits; changing Vercel variables does not add OpenAI credits |
+| Model/key error | Check `OPENAI_MODEL`, account access and API-key permissions |
+| AI action disabled | Check connection and finish/cancel the active paragraph edit or running operation |
+| Story missing on another URL/device | Browser storage is origin-specific; export from the original origin and import the project backup |
+
+The public setup diagnostic reports failing requirements without showing secret values. It is not an authenticated model-health or billing probe.
+
+## Writing workflow
+
+### Start, edit and preserve stories
+
+1. Choose **+ New story** above the editor to start a blank draft. Your previous story stays in **Your stories**.
+2. Name the story, write through **⊕ Write here**, or choose **Edit passage**. Select **Save changes** to commit or **Cancel edit** to discard the working edit.
+3. Wait for the saved indicator. Unapplied paragraph edits are checkpointed for recovery but are not silently accepted.
+4. Use **Your stories → Open story** to switch. Finish/cancel an active paragraph edit first.
+5. Export each project regularly. A project export contains that story's history, not the whole saved-story library.
+
+### Use the circle and branches
+
+Move ⊕ by dragging, clicking a word, or using arrow keys and Home/End. Return it to the end with the dedicated control or double-click. Manual writing or the local demo at an earlier position creates a prefix branch and preserves the original ending.
+
+Name, open, compare, rename, archive/reopen and restore branches through the explorer. Restore creates a recovery revision rather than erasing later work. Real OpenAI continuation currently uses the full draft **at its end**, regardless of the circle position; selected-passage rewriting is its separate adjustment workflow.
+
+### Continue or adjust with OpenAI
+
+1. Expand **AI writing · Continue or rewrite** and enter the studio access code.
+2. Choose **Continue story at the end**, or **Rewrite a selected passage** and select the target.
+3. Add directions/references. An empty story can start from a premise in this field; rewriting requires a non-empty passage and directions.
+4. Choose **Generate with OpenAI**. The current draft, prepared branch memory, directions and selected passage are sent to the server and OpenAI.
+5. Read the streamed proposal in the AI panel. **Review AI text in editor** opens it as an unapplied edit. Adjust it, then choose **Save changes** or **Cancel edit**.
+
+Stop attempts to abort the provider request. Failed, interrupted or stale output stays separate and can be exported; it is not automatically saved over your story or replaced by an offline template. A changed prose revision/branch blocks applying a completed stale proposal. For an appended continuation, cancel can leave an empty new passage; undo can recover the previous draft.
+
+**A useful live acceptance case:** start `Man and Wild` with a rescuer entering the jungle at night to find a missing boy and encountering a lion. Ask for a new tense scene that continues the search without repeating the opening. Verify that the proposal is relevant, does not become a generic traveler sample, preserves the saved draft until approval, and can be rewritten/cancelled. This is a test to perform with the configured account, not a claimed paid-test result.
+
+### Inspect memory and review continuity
+
+Propose or extract saved evidence, inspect its exact source, then approve/edit/dismiss it. Facts, inferences and author plans remain separate. Set narrative time, character knowledge and relevant entities; **Prepare context** shows included/omitted facts and reasons. Eligible locked facts cannot be silently dropped to fit the local context budget.
+
+Memory extraction uses sentence/keyword rules. Retrieval uses entities, keywords and a small synonym list, not learned embeddings. Character-knowledge filtering applies to memory eligibility; it does not redact the full source draft sent to OpenAI or guarantee the model's adherence.
+
+Choose a passage range for **Continuity review**. Inspect both citations, edit a proposed repair, then apply, dismiss or mark an intentional exception. Only explicit possession and matching can/cannot patterns are supported. Dialogue, ambiguous state changes, pronouns, aliases and broader world logic may be missed or cause abstention. No findings does not prove consistency. The reviewer is local and does not call OpenAI.
+
+## Architecture and data boundaries
+
+```mermaid
+flowchart LR
+    Writer[Writer] --> UI[Browser writing studio]
+    UI <--> Store[IndexedDB stories and history]
+    UI <--> Backup[Project JSON backups]
+    UI -->|Explicit AI request and studio code| API[Authenticated Node.js API]
+    API -->|Server-held API key| OpenAI[OpenAI Responses API]
+    OpenAI -->|Streamed text| API
+    API -->|Unapplied proposal| UI
 ```
 
-Alternatively, set `STORYFLOW_BROWSER_CHANNEL=chrome` to use an installed Google Chrome. In PowerShell: `$env:STORYFLOW_BROWSER_CHANNEL='chrome'`. Browser tests start and stop their own server, so stop an existing `npm start` session first. The GitHub Actions workflow runs both suites using Chromium on Linux; local verification used Chrome on Windows.
+The frontend uses native JavaScript modules, HTML/CSS, IndexedDB and Web Locks. The server uses AI SDK **7.1.1** and OpenAI provider **4.0.130**, pinned in the lockfile. Requests go directly to OpenAI; there is no AI Gateway billing dependency or hosted story database.
 
-The server is for local development and serves only application assets. It is not a production hosting or authentication service.
+| Location | Responsibility |
+| --- | --- |
+| `src/app.js` | UI coordination, working edits, AI proposals and serialized saving |
+| `src/domain.js`, `src/history.js` | Validation, immutable revisions, branch rules and migrations |
+| `src/cursor.js`, `src/canvas.js`, `src/navigation.js` | Word cursor, writing surface and navigation |
+| `src/explorer.js` | Branch/revision inspection and prose comparison |
+| `src/memory.js`, `src/memoryui.js` | Evidence, approval, scoped retrieval and context inspection |
+| `src/review.js`, `src/reviewui.js` | Bounded local review, citations, decisions and safe patches |
+| `src/session.js`, `src/storage.js` | Validated recovery envelopes and transactional story storage |
+| `src/generation.js` | Local demo and operation ownership |
+| `src/live-ai.js` | Browser decoding of the bounded AI stream |
+| `api/story.js`, `server/story-ai.js` | Authenticated OpenAI endpoint, validation and server-side streaming |
+| `server.mjs` | Loopback development server and local environment loading |
+| `build.mjs`, `deployment.mjs`, `vercel.json` | Public asset packaging, headers and hosting configuration |
+| `tests/`, `evaluation/` | Regression checks and reproducible synthetic evaluation |
+
+See [architecture decisions](docs/architecture.md). Its dated milestone sections describe historical local-only versions; the v0.8.0 addendum and current code describe the AI backend.
+
+### Persistence and privacy
+
+- IndexedDB is scoped to the browser profile and origin. Localhost, production, preview URLs and custom domains have separate data. Browser storage can be cleared or evicted; it is not cloud backup.
+- A Web Lock permits one editing tab per origin. Other tabs can inspect/export and must reload after the owner closes to gain editing access. Browsers without Web Locks open read-only.
+- Portable project format is schema 4; schemas 1–3 migrate on import. It preserves committed prose, branches, immutable history, memory evidence and review decisions. Internal recovery format 2 also retains a working edit and the current proposal.
+- Accepted AI text is an ordinary writer-approved **manual revision**. Current proposal metadata is not permanent per-generation history, and portable project JSON does not include unaccepted AI proposals, model billing records or the studio code. Export proposal text separately when needed.
+- The app does not persist the studio code in its own storage. It remains in the current tab's input; browser password-manager behavior is separate. Only the server receives the code; it is not sent to OpenAI.
+- The server sends `store: false` to OpenAI. This requests no stored Responses object; it is not a promise of zero provider retention. Ordinary application errors omit API credentials and provider traces.
+- Story/model content is rendered as text, and imports are validated before replacement. No arbitrary provider endpoints, review shell tools or automatic publishing actions are exposed.
+- There is currently **no individual-story deletion UI**. Deletion and associated-data cleanup remain a product/privacy task; do not clear all browser data as a substitute without exporting backups.
 
 ### Current limits
 
-- One active draft per browser origin, with a Web Lock preventing concurrent editing in multiple tabs. Browsers without Web Locks open read-only.
-- Each branch keeps up to 50 undo/redo action pointers. Immutable revisions and passage versions are not pruned. The old Phase 1 recovery format's 8 MB history budget applies only when reading legacy records.
-- Project JSON is schema version 4, with limits of 20 MB, 50 branches, 5,000 revisions, 20,000 paragraph versions, 2,000 memory decision versions, and 500 current memory records per branch, 100 review runs, and 200 intentional exceptions. Each prose revision retains the 2 MB/200-paragraph/20,000-character limits. At a cap, mutation is refused without deleting history; export and use **New project** to continue separately.
-- Schema-v1/v2/v3 imports are supported and migrated without inventing memory. Unknown fields, broken references, cycles, sibling ancestry leaks, altered evidence, duplicate IDs, and unsupported records are rejected before replacement.
-- Import/New project require confirmation and retain one immediate project-replacement undo copy. This backup can add another 20 MB to browser storage, but is not included in portable exports. Export first for a durable backup.
-- Checkpoints are periodic, not a guarantee against losing the latest keystroke or streamed word during a crash. Wait for the saved indicator or export before closing. Starting a new run replaces the saved sample panel after confirmation when needed.
-- Storage failures are surfaced; if stored data cannot be restored, saving is disabled to avoid overwriting it. Export any new work before closing.
-- Browser storage may be evicted. There is no cross-device sync or service-worker offline reload guarantee. The backend proxies optional paid OpenAI requests and stores no story database.
-- Local extraction does not verify truth or reliably resolve negation, pronouns, aliases, narrative time, or who knows a fact. Writers set those fields. Learned embeddings, model-based extraction, and claims of retrieval/continuity improvement remain future work.
-- Knowledge filtering applies to retrieved memory; recent source prose is still story context and is not semantically redacted. Locking does not override branch, time, or knowledge eligibility. No live model adherence guarantee is claimed.
+| Boundary | Limit |
+| --- | --- |
+| Saved library | 50 stories per browser origin |
+| Project history/export | 20 MB; 50 branches; 5,000 revisions; 20,000 paragraph versions |
+| Each prose revision | 2 MB; 200 paragraphs; 20,000 characters per paragraph |
+| Branch undo/redo pointers | Up to 50 action pointers; immutable history is not pruned |
+| Memory | 2,000 decision versions total; 500 current facts per branch |
+| Review history | 100 runs; 200 intentional exceptions |
+| AI request text | Draft 40,000 characters; context 20,000; directions 2,000; selected passage 20,000 |
+| AI HTTP body / output | 256,000 request bytes; 20,000 output characters |
+| AI output budget / timeout | 2,000 tokens including reasoning; 45 seconds; no automatic retries |
 
-## Deploy on Vercel
+GPT-5/6 model IDs currently receive low reasoning effort. Model permissions, behavior and charges depend on the configured OpenAI account. Stopping a request does not undo charges for already processed tokens. The repetition guard rejects unchanged rewrites and continuations repeating substantial saved sentences; it is not a semantic quality guarantee.
 
-This release combines a browser-local editor with optional authenticated OpenAI writing. No hosted database is needed. `npm run build` creates `dist/` from an explicit 17-file public-asset list; repository files, tests, reports, and environment files are excluded. `vercel.json` selects Other, runs `npm ci` and `npm run build`, serves `dist/`, and applies security and revalidation headers. The localhost server is not deployed. Vercel separately bundles `api/story.js` and its server-only SDK dependencies as a Node.js function. AI configuration/status and error responses use no-store caching.
+The shared studio code, one-active-request guard and ten-second cooldown protect the private-studio workflow. The guard is **per function instance**, not distributed rate limiting or an account-level spending cap. Configure OpenAI project spend controls; add stronger service-wide controls and per-user authorization before supporting a broader multi-user service. Actual token usage, cost and latency are not yet reported by the app.
 
-Import `vishalgwu/StoryFlow` into the intended Vercel team with `main` as the production branch. Test the deployed HTTPS origin before sharing it. GitHub Actions checks the package and runs browser regressions against `dist/` using `STORYFLOW_SERVE_DIST=1`. The same variable can be set locally before `npm start` to inspect the built output.
+## Verification and supported scope
 
-Drafts are stored in IndexedDB on the current browser origin, not in Vercel. Export from localhost before switching domains and import that backup on the deployed site. Preview URLs and a custom domain have separate storage. AI writing needs the environment setup above; cloud sync and per-user accounts remain future work.
+| Evidence | Current result | What it does not establish |
+| --- | --- | --- |
+| `npm run check` | Syntax/build-integrity checks, 75 Node tests and 30 evaluation fixtures | Real account permissions, model quality or whole-product completion |
+| Browser regression suite | 56 scenarios; passing CI on the audited baseline | Every browser/device or a human usability study |
+| Continuity development fixtures | 20 cases: 6 TP, 0 FP, 4 FN, 10 TN; precision 100%, recall 60%; emitted citations exact | General continuity accuracy; cases are synthetic and known during development |
+| Memory development fixtures | 10/10 expected inclusion decisions | Semantic ranking quality or retrieval performance on real fiction |
+| OpenAI transport/UI tests | Mock responses, including the real SDK decoding OpenAI Responses events | A successful billed request with the owner's key |
+| Accessibility | Axe audits, keyboard paths, 320px reflow, enlarged CSS fonts and reduced-motion checks | WCAG certification or completed screen-reader/browser-zoom studies |
+
+Current browser evidence covers Chrome on Windows and the installed Chrome channel in Linux CI. Safari/Firefox, VoiceOver/NVDA combinations and representative long-project performance still need dedicated verification. OpenAI is the only implemented live provider; the local Demo sample is not another model provider.
+
+Run checks with no paid inference:
+
+```bash
+npm run check
+npm run build
+```
+
+Stop any already-running localhost server before browser tests; Playwright starts its own isolated server. On Windows with Chrome installed:
+
+```powershell
+$env:STORYFLOW_BROWSER_CHANNEL='chrome'
+$env:STORYFLOW_SERVE_DIST='1'
+npm run test:browser
+```
+
+Alternatively, install Playwright Chromium with `npx playwright install --with-deps chromium` and run `STORYFLOW_SERVE_DIST=1 npm run test:browser` on a compatible Unix shell. CI uses the runner's installed Chrome to avoid an unnecessary browser-package download. Browser test servers clear AI credentials; regression tests do not spend real API credits. Reports are ignored locally and retained by CI for seven days.
+
+Details: [verification](VERIFICATION.md), [evaluation methods/results](docs/evaluation.md), [accessibility evidence](docs/accessibility.md), and [release history](RELEASE_NOTES.md).
+
+## Remaining work, in delivery order
+
+This is the gap list against the [original blueprint](Story-Steer-Project-Handoff.pdf), particularly pages 4–11 and 14–17, rather than a claim that every reference-prototype option is mandatory.
+
+| Priority | Work | Owner and completion evidence |
+| --- | --- | --- |
+| P0 | Correct Production configuration and complete real OpenAI acceptance | Owner sets secrets; owner/Codex verify continuation, rewrite, stop, recovery, ownership and relevance on a real request. Never share keys in chat |
+| P1 | Connect OpenAI continuation to earlier circle positions | Codex: capture the selected prefix, preserve the original branch and verify stale-output safety with the live path |
+| P1 | Implement visual steering | Codex: accessible controls, documented prompt mapping, anchor-remapping rules, saved settings and comparisons. Do not label prompt controls as direct access to internal model attention |
+| P1 | Preserve permanent generation provenance | Codex: retain provider/model, directions, prompt version, context, actual settings, finish status and revision linkage in history/export without secrets |
+| P2 | Improve memory and continuity capability | Codex: measured semantic retrieval, source-versioned summaries and stale invalidation; expand review categories based on a labelled held-out set and preserve approval/abstention boundaries |
+| P2 | Finish privacy and operational controls | Codex: individual-story deletion with defined cleanup/recovery policy, provider-aware input budgeting, actual usage/cost/timing and appropriate service-wide limits |
+| P3 | Complete the original Phase 5 experiment and release evidence | Codex prepares comparison mode/protocol/scripts; owner helps recruit consenting writers and provides feedback. Compare prompt box versus steering using matched budgets; report failures, uncertainty and real performance |
+| P3 | Finish manual usability/accessibility and release materials | Owner/testers plus Codex: screen readers, Safari/Firefox, browser zoom, realistic long projects, a short walkthrough and an annotated branch/memory/review example |
+
+### Original phase gates
+
+| Phase | Assessment |
+| --- | --- |
+| 0 — independent scaffold | Foundation implemented |
+| 1 — editor integrity | Local editor/recovery gate implemented and tested |
+| 2 — visible branches | Immutable branch/prose-comparison gate implemented; steering and AI-settings comparison remain open |
+| 3 — evidence-backed memory | Local approval/evidence/scope baseline implemented; full semantic/summary capability and broader evaluation incomplete |
+| 4 — bounded review | Safe local reviewer baseline implemented; general narrative coverage not established |
+| 5 — experiments and release | **Incomplete against the original blueprint**: visual-steering comparison, writer study and broader release evidence remain |
+| 6 — evidence-driven expansion | Deferred; not a prerequisite for the initial individual-writer release |
+
+Cross-device sync, collaboration, per-user accounts, additional/local model providers, narrative-arc planning and cache optimisation are possible later choices. A vector database, multi-agent framework or queue is not required merely to complete the current single-writer workflow. No explicit KV-cache control or measured cache savings are claimed.
+
+The next useful milestone is a verified real OpenAI writing slice, followed by cursor integration and visual steering—not a simultaneous rewrite of every subsystem.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
-
-When enlarged text or a short window makes fixed bars consume too much of the viewport, navigation and writing controls move into normal document flow so they cannot trap or cover the content. This fallback is recalculated on resize.
+[MIT](LICENSE).
