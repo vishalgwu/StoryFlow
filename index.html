@@ -24,11 +24,22 @@
         <p id="ai-cursor-target" class="hint" aria-live="polite"></p>
         <label for="ai-passage">Passage to rewrite</label><select id="ai-passage" disabled></select>
         <label for="ai-instructions">Directions and references</label><textarea id="ai-instructions" maxlength="2000" rows="3" placeholder="Keep the rescuer facing the lion. Build tension, avoid repeating the opening, and continue the search for the boy."></textarea>
+        <details id="steering-panel" class="steering-panel"><summary>Visual steering · anchors and style</summary>
+          <p class="hint">Select words in the story, then choose Steer selected text. Or select text in the source box below. Settings are saved per branch. Changes during generation apply to the next request.</p>
+          <div class="steering-style"><label>Tone<select id="steering-tone"></select></label><label>Pace<select id="steering-pace"></select></label></div>
+          <label for="anchor-passage">Anchor source passage</label><select id="anchor-passage"></select>
+          <label for="anchor-source">Select exact source text (up to 300 characters)</label><textarea id="anchor-source" readonly rows="3"></textarea>
+          <p id="anchor-selection" class="hint" role="status">No text selected.</p>
+          <div class="steering-style"><label>New anchor weight <input id="anchor-weight" type="range" min="1" max="5" value="3"><output id="anchor-weight-value">3 / 5</output></label><label class="pin-label"><input id="anchor-pin" type="checkbox"> Pin reference</label></div>
+          <p class="hint">Weights rank emphasis, not repetition. Pins preserve exact phrases in rewrites and flag missing references. These controls shape the prompt; they do not expose model attention.</p>
+          <button id="anchor-add" type="button" disabled>Add selected anchor</button><button id="steering-reset" type="button">Reset branch steering</button>
+          <div id="anchor-list"></div><details><summary>Inspect current steering prompt</summary><pre id="steering-prompt"></pre></details>
+        </details>
         <button id="ai-generate" class="primary" disabled>Generate with OpenAI</button>
         <div id="ai-output"></div>
         <p class="hint">Uses your OpenAI API credits. Up to 2,000 output tokens per request (including model reasoning). The access code stays in this tab and is never included in backups. Finish or cancel a paragraph edit before generating.</p>
       </details>
-      <div class="toolbar"><span id="save-status" role="status">Opening draft…</span><div><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="save" disabled>Save draft</button><button id="retry" hidden>Retry saving</button></div></div>
+      <div class="toolbar"><button id="steer-selection" type="button">Steer selected text</button><span id="save-status" role="status">Opening draft…</span><div><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="save" disabled>Save draft</button><button id="retry" hidden>Retry saving</button></div></div>
       <p id="edit-status" class="edit-status" role="status" hidden></p>
       <button id="export-edit" class="edit-backup" hidden>Export edit text</button>
       <div class="branchbar"><label for="branch-select">Active branch</label><select id="branch-select" disabled></select><span id="revision-count"></span></div>
@@ -51,7 +62,7 @@
       <div class="notice"><strong>Offline template demo</strong><p>Samples use a fixed fictional traveler and choose an unused generic template, including when older samples contain different names. They are writing exercises, not intelligent continuations: plot instructions and memory rules are not interpreted. This Demo sample action makes no model or network calls. OpenAI writing is a separate action above.</p></div>
 
       <p id="run-status" role="status">Ready when you are.</p>
-      <div id="sample-output"><section id="proposal" hidden><h2 id="proposal-heading">Recoverable sample</h2><p id="proposal-origin" class="hint"></p><p id="preview"></p><button id="keep" disabled>Add to current draft</button><button id="ai-apply" hidden disabled>Review AI text in editor</button><button id="sample-context" hidden>Inspect sample context</button><p class="hint">Output is checkpointed in this browser. A new run replaces this panel; export its text to keep a separate copy. AI text is never saved over your prose automatically.</p><button id="download-partial">Export sample text</button></section></div>
+      <div id="sample-output"><section id="proposal" hidden><h2 id="proposal-heading">Recoverable sample</h2><p id="proposal-origin" class="hint"></p><p id="preview"></p><details id="proposal-steering" hidden><summary>Settings captured for this proposal</summary><pre id="proposal-steering-value"></pre></details><button id="keep" disabled>Add to current draft</button><button id="ai-apply" hidden disabled>Review AI text in editor</button><button id="sample-context" hidden>Inspect sample context</button><p class="hint">Output is checkpointed in this browser. A new run replaces this panel; export its text to keep a separate copy. AI text is never saved over your prose automatically.</p><button id="download-partial">Export sample text</button></section></div>
       <hr><h2>Keep a copy</h2><p>Browser storage can be cleared. Export a backup of your draft.</p>
       <button id="export" disabled>Export project</button><button id="import" disabled>Import project</button><input id="file" type="file" accept=".json,application/json" hidden>
       <button id="new-project" disabled>New project</button>
@@ -93,7 +104,7 @@
       <ol><li>Write a passage. Choose Edit passage, then Save changes or Cancel edit.</li><li>Fork a named branch to explore an alternative while preserving the original.</li><li>Propose saved evidence in Memory. Inspect and approve each fact before reuse.</li><li>Run Continuity review. Inspect both passages and approve an edited repair, dismiss it, or record an intentional exception.</li><li>Export project for an independent backup. Import restores its branches, memory, and review history.</li></ol>
       <details><summary>Keyboard and accessibility</summary><p>Use Tab and Shift+Tab to move through controls, Enter or Space to activate buttons, and arrow keys in selects. The section links skip long panels. In an edited passage, Ctrl/Cmd+Enter saves and Escape cancels. Ctrl/Cmd+S saves the draft. Outside text fields, Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes.</p></details>
       <details><summary>Recovery and privacy</summary><p>Wait for the saved indicator before closing. Browser storage can be cleared or evicted; export a project backup regularly. A second tab is read-only. If saving fails, use Retry saving or export before closing. Unapplied passage edits recover after reload; unsaved memory and repair form fields do not. Interrupted reviews never resume automatically. Demo samples and continuity checks run locally. AI writing sends the current draft, approved context and directions to OpenAI only when you generate; the server requests no stored OpenAI response.</p></details>
-      <p class="hint">Local preview v0.9.0. Continuity rules support only explicit possession and matching can/cannot statements. No findings does not prove consistency. OpenAI writing requires server configuration and your private studio access code. Visual steering and cross-device sync are not available.</p>
+      <p class="hint">Writing studio v0.10.0. Continuity rules support only explicit possession and matching can/cannot statements. No findings does not prove consistency. OpenAI writing requires server configuration and your private studio access code. Visual steering saves per branch and shapes AI prompts. Cross-device sync is not available.</p>
     </section>
   </main>
   <p id="error" class="error" role="alert" hidden></p>

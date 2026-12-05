@@ -1,3 +1,4 @@
+import { steeringGuidance, defaultSteering } from '../src/steering.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -17,6 +18,22 @@ async function serve(options, action) {
   finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 }
 const provider = () => model => model;
+
+test('steering is validated before the provider and pinned rewrite failures stay unaccepted', async () => {
+  let calls = 0, options;
+  const writing = { ...body, mode: 'rewrite', passage: body.draft, steering: { tone: 'tense', pace: 'fast', anchors: [{ quote: 'lion', weight: 5, pinned: true }] } };
+  await serve({ env, provider, stream: input => {
+    calls++; options = input;
+    return { fullStream: (async function* () { yield { type: 'text-delta', text: 'The rescuer ducked beneath a branch and called for the child.' }; yield { type: 'finish', finishReason: 'stop' }; })() };
+  } }, async url => {
+    assert.equal((await post(url, { ...writing, steering: { ...writing.steering, anchors: [{ quote: 'foreign detail', weight: 5, pinned: true }] } })).status, 400);
+    assert.equal((await post(url, { ...writing, steering: { ...writing.steering, anchors: [{ quote: 'lion', weight: 99, pinned: true }] } })).status, 400);
+    assert.equal(calls, 0);
+    const events = (await (await post(url, writing)).text()).trim().split('\n').map(JSON.parse);
+    assert.equal(calls, 1); assert.equal(JSON.parse(options.prompt).steering.anchors[0].priority, 5);
+    assert.equal(events.at(-1).type, 'error'); assert.match(events.at(-1).error, /pinned phrase/); assert.ok(!events.some(e => e.type === 'done'));
+  });
+});
 
 test('unconfigured AI is explicit and status never exposes credentials', async () => {
   let calls = 0;
@@ -58,7 +75,7 @@ test('authorized writing carries draft, facts and directions, bounded tokens, no
     const events = (await response.text()).trim().split('\n').map(JSON.parse);
     assert.equal(events[0].model, env.OPENAI_MODEL); assert.equal(events.at(-1).type, 'done');
     assert.ok(events.some(event => event.text?.includes('lion')));
-    assert.deepEqual(JSON.parse(options.prompt), { task: body.mode, writerDirections: body.instructions, story: body.draft, approvedContext: body.context, selectedPassage: '' });
+    assert.deepEqual(JSON.parse(options.prompt), { task: body.mode, writerDirections: body.instructions, story: body.draft, approvedContext: body.context, selectedPassage: '', steering: steeringGuidance(defaultSteering()) });
     assert.equal(options.maxOutputTokens, 2000); assert.equal(options.maxRetries, 0); assert.equal(options.providerOptions.openai.store, false);
     assert.equal((await post(url)).status, 429);
   });

@@ -1,3 +1,15 @@
+# v0.10.0 — visual steering and saved settings
+
+- Select exact story text or use the keyboard-accessible source box to create up to 12 anchors. Add weights 1–5 and pins; active references are highlighted in the canvas.
+- Six tone and three pace choices map to inspectable prompt guidance. Settings save per branch, inherit on forks and survive reload/export/import. The offline demo ignores these controls.
+- Safe edits remap anchors; deleted, overlapping or ambiguous source text requires explicit relinking. Unavailable pins block before cursor branching or network calls; unavailable unpinned anchors are omitted.
+- AI requests and recoverable proposals capture independent settings snapshots. Changing controls while streaming affects the next request. Accepted manual revisions retain captured steering, and revision inspection/comparison shows saved snapshots.
+- Workspace schema 5 migrates schemas 1–4 with neutral settings. Strict source/ancestry validation rejects foreign anchor references. Pinned phrases present in a rewritten passage must survive verbatim or the server marks the proposal failed without applying it.
+
+Validation: 84 Node tests, 30 existing evaluation fixtures, and 69 Chrome browser scenarios. New coverage includes branch/reload durability, conservative remapping, stale-pin blocking, cursor boundaries, immutable request snapshots, acceptance/export, transport validation and narrow-screen accessibility. Tests use mocked inference. Real-model effectiveness and the controlled writer study remain unverified.
+
+---
+
 # v0.9.0 — OpenAI continuation from the story cursor
 
 OpenAI continuation now captures the selected ⊕ position. An earlier word forks a prefix branch before context assembly and streaming; the source branch keeps the full original ending. The AI panel shows the current target, and the circle menu opens AI writing directly. Rewriting remains selected-passage based and ignores the cursor.

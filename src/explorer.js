@@ -35,6 +35,9 @@ export function createExplorer({ getEditor, canMutate, onMutation, onError }) {
     const content = revisionContent(workspace, id);
     $('revision-info').textContent = `${revision.summary} · ${revision.source} · ${new Date(revision.createdAt).toLocaleString()} · ${revision.id.slice(0, 8)}${revision.restoredFrom ? ` · recovered from ${revision.restoredFrom.slice(0, 8)}` : ''}${revision.generation ? ` · ${revision.generation.provider} · no model or steering settings · run ${revision.generation.operationId.slice(0, 8)}` : ''}`;
     $('revision-preview').textContent = [content.title, ...content.paragraphs.map(p => p.text)].join('\n\n');
+    let inspector = $('revision-steering');
+    if (!inspector) { inspector = element('details'); inspector.id = 'revision-steering'; inspector.append(element('summary', 'Saved revision steering'), element('pre')); $('revision-preview').after(inspector); }
+    inspector.querySelector('pre').textContent = JSON.stringify(revision.steering, null, 2);
     updateControls();
   };
   $('revision-select').onchange = showRevision;
@@ -43,6 +46,7 @@ export function createExplorer({ getEditor, canMutate, onMutation, onError }) {
       const workspace = getEditor().workspace;
       const diff = compareRevisions(workspace, $('compare-left').value, $('compare-right').value);
       const result = $('comparison-result'); result.replaceChildren();
+      for (const [label, id] of [['Before', $('compare-left').value], ['After', $('compare-right').value]]) { const details = element('details'); details.append(element('summary', `${label}: saved steering`), element('pre', JSON.stringify(workspace.revisions.find(r => r.id === id).steering, null, 2))); result.append(details); }
       result.append(element('p', 'Removed text is struck through; added text is underlined. Unchanged passages are omitted.', 'hint'));
       if (diff.leftTitle !== diff.rightTitle) {
         const title = element('p'); title.append(element('strong', 'Title: '), element('del', diff.leftTitle), element('ins', diff.rightTitle)); result.append(title);

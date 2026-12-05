@@ -1,3 +1,17 @@
+# v0.10.0 addendum: visual steering
+
+`steering.js` is a shared pure module for strict settings/source validation, conservative UTF-16 span remapping, request capture, wire validation and deterministic prompt guidance. The browser and server use the same mapping. Client-selected text is reference data, never privileged instructions. `steeringui.js` provides visual and keyboard selection, labeled controls, explicit relinking and branch-local reset. Active anchors are highlighted by `canvas.js`.
+
+Workspace schema 5 adds `steering` to branches and revisions. Schemas 1–4 migrate through the existing chain with neutral/balanced defaults and no invented anchors. Branch settings are mutable next-request intent; revision snapshots are immutable. Request settings captured on `proposal.ai.steering` survive streaming and recovery; applying a proposal copies them into the working edit and Save records that snapshot, independently of any later branch control changes. Manual/offline revisions also retain saved settings but this does not mean the offline provider used them. Revision inspection and comparison expose these snapshots. Full provider/model/directions/usage provenance remains separate future work.
+
+Each anchor records an ID, paragraph/version IDs, UTF-16 start/end offsets, exact quote, integer weight 1–5, pin boolean and active/stale status. Limits are 12 anchors per settings record and 300 characters per quote. Sources must exist in the branch/revision ancestry. Active branch sources must belong to its head. Unchanged text and unique unchanged prefix/suffix spans remap; overlapping edits, deletion or ambiguous repeated matches become stale and never silently rebind. Stale records retain their original immutable source for inspection. Current-head forks copy current settings; historical forks and restores use the selected revision’s saved settings remapped to its prose.
+
+Settings-only mutations checkpoint without increasing the prose generation epoch. Draft or branch mutations still invalidate in-flight output. Before a cursor fork, capture checks availability against the selected prefix. Missing pins block before mutation/network; unavailable unpinned anchors are excluded. After the prefix transaction, capture uses remapped sources. The wire request includes only tone, pace and eligible quote/weight/pin triples. The server checks exact shapes, enums, bounds and quote presence in the supplied draft. Its static system instructions apply the structured prompt guidance. Pinned phrases inside a selected rewrite must remain verbatim in completed output; a failure preserves partial output as a failed proposal, never a ready result.
+
+This is prompt-level steering. It does not expose internal attention, guarantee semantic continuity or establish a quality improvement. Real inference and controlled comparison remain pending. The production build now has 19 allowlisted public assets; the SDK and server stay private.
+
+---
+
 # v0.9.0 addendum: cursor-bound OpenAI writing
 
 `planContinuation` validates and captures a source cursor without changing the workspace. The app preflights the selected prefix, uses the existing atomic prefix-branch transaction, then assembles eligible context from that branch and captures generation ownership. No discarded suffix is sent as recent prose. The source branch is preserved, including when a later preparation/provider/save stage fails.

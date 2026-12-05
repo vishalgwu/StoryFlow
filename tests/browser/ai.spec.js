@@ -13,7 +13,7 @@ async function setup(page, postHandler) {
   await page.goto('/'); await saved(page);
   await page.getByRole('button', { name: 'Edit passage 1', exact: true }).click(); await passage(page).fill(original);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await saved(page);
-  await page.locator('#ai-writing summary').click();
+  await page.locator('#ai-writing > summary').click();
   await expect(page.locator('#ai-connection')).toContainText('OpenAI is configured');
   await page.locator('#ai-access').fill(code);
   await page.locator('#ai-instructions').fill('Continue the rescue without repeating the opening.');
@@ -192,7 +192,7 @@ test('provider failure keeps partial text separate and never falls back to an of
 });
 
 test('missing configuration disables AI and an API key is refused in the browser access-code field', async ({ page }) => {
-  await page.goto('/'); await saved(page); await page.locator('#ai-writing summary').click();
+  await page.goto('/'); await saved(page); await page.locator('#ai-writing > summary').click();
   await expect(page.locator('#ai-connection')).toContainText('Setup needed'); await expect(page.locator('#ai-generate')).toBeDisabled();
   let calls = 0; await setup(page, route => { calls++; return respond(route); });
   await page.locator('#ai-access').fill('sk-not-a-real-key-never-send-this'); await page.locator('#ai-generate').click();

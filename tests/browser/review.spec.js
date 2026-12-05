@@ -131,7 +131,7 @@ test('reviews and exceptions survive project export/import with validated citati
   await setup(page); await review(page);
   await finding(page).getByLabel('Decision reason', { exact: true }).fill('Intentional exception.');
   await finding(page).getByRole('button', { name: 'Mark intentional', exact: true }).click(); await saved(page);
-  const workspace = await exported(page); expect(workspace.schemaVersion).toBe(4);
+  const workspace = await exported(page); expect(workspace.schemaVersion).toBe(5);
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'New project', exact: true }).click(); await saved(page);
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#file').setInputFiles({ name: 'reviews.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(workspace)) }); await saved(page);

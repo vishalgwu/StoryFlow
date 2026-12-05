@@ -1,3 +1,4 @@
+import { defaultSteering, validateSteering, remapSteering } from './steering.js';
 import { createProject, validateProject, MAX_BYTES } from './domain.js';
 import { cursorPrefix } from './cursor.js';
 import { validateMemory, validateContext, addCandidate, extractCandidates, reviseFact, inheritedFactIds } from './memory.js';
@@ -52,8 +53,13 @@ export function validateWorkspace(value) {
     if (!shape(value, ['schemaVersion', 'id', 'activeBranchId', 'branches', 'revisions', 'paragraphVersions', 'memoryFacts'])) bad('unsupported legacy memory workspace.');
     value = { ...copy(value), schemaVersion: 4, reviewRuns: [], reviewExceptions: [] };
   }
+  if (value?.schemaVersion === 4) {
+    if (!Array.isArray(value.branches) || !value.branches.every(b => shape(b, ['id', 'name', 'parentBranchId', 'forkRevisionId', 'headRevisionId', 'archived', 'undo', 'redo', 'memoryFactIds'])) ||
+        !Array.isArray(value.revisions) || !value.revisions.every(r => shape(r, ['id', 'branchId', 'parentId', 'title', 'paragraphVersionIds', 'createdAt', 'summary', 'source', 'restoredFrom', 'generation']))) bad('unsupported legacy steering workspace.');
+    value = { ...copy(value), schemaVersion: 5, branches: value.branches.map(b => ({ ...copy(b), steering: defaultSteering() })), revisions: value.revisions.map(r => ({ ...copy(r), steering: defaultSteering() })) };
+  }
   if (!shape(value, ['schemaVersion', 'id', 'activeBranchId', 'branches', 'revisions', 'paragraphVersions', 'memoryFacts', 'reviewRuns', 'reviewExceptions']) ||
-      value.schemaVersion !== 4 || !identifier(value.id) || !identifier(value.activeBranchId)) bad('unsupported workspace format.');
+      value.schemaVersion !== 5 || !identifier(value.id) || !identifier(value.activeBranchId)) bad('unsupported workspace format.');
   if (bytes(value) > MAX_WORKSPACE_BYTES) bad('history exceeds 20 MB. Export this project and start a new one.');
   const branches = index(value.branches, 50), revisions = index(value.revisions, 5000);
   if (!Array.isArray(value.paragraphVersions) || value.paragraphVersions.length > 20000) bad('too many passage versions.');
@@ -61,7 +67,7 @@ export function validateWorkspace(value) {
   if (!branches.has(value.activeBranchId) || branches.get(value.activeBranchId).archived) bad('active branch is unavailable.');
   const names = new Set(); let roots = 0;
   for (const b of branches.values()) {
-    if (!shape(b, ['id', 'name', 'parentBranchId', 'forkRevisionId', 'headRevisionId', 'archived', 'undo', 'redo', 'memoryFactIds']) ||
+    if (!shape(b, ['id', 'name', 'parentBranchId', 'forkRevisionId', 'headRevisionId', 'archived', 'undo', 'redo', 'memoryFactIds', 'steering']) ||
         !text(b.name, 80, true) || typeof b.archived !== 'boolean' || names.has(b.name.toLowerCase()) || !revisions.has(b.headRevisionId)) bad('invalid branch.');
     names.add(b.name.toLowerCase());
     if (b.parentBranchId === null) { roots++; if (b.forkRevisionId !== null) bad('root branch has a fork.'); }
@@ -81,7 +87,7 @@ export function validateWorkspace(value) {
   }
   let revisionRoots = 0;
   for (const r of revisions.values()) {
-    if (!shape(r, ['id', 'branchId', 'parentId', 'title', 'paragraphVersionIds', 'createdAt', 'summary', 'source', 'restoredFrom', 'generation']) ||
+    if (!shape(r, ['id', 'branchId', 'parentId', 'title', 'paragraphVersionIds', 'createdAt', 'summary', 'source', 'restoredFrom', 'generation', 'steering']) ||
         !branches.has(r.branchId) || !text(r.title, 200) || !text(r.summary, 240, true) ||
         !['initial', 'manual', 'offline', 'undo', 'redo', 'restore', 'migration', 'review'].includes(r.source) ||
         !text(r.createdAt, 30) || !Number.isFinite(Date.parse(r.createdAt)) ||
@@ -135,13 +141,35 @@ export function validateWorkspace(value) {
     if (r.restoredFrom && !lineage(value, r.parentId).some(p => p.id === r.restoredFrom)) bad('restore source is outside ancestry.');
   }
   if (usedVersions.size !== versions.size) bad('unreferenced passage versions.');
+  const sourceVisibility = new Map();
+  const sourceInAncestry = (revisionId, versionId) => {
+    if (!sourceVisibility.has(versionId)) sourceVisibility.set(versionId, new Map());
+    const known = sourceVisibility.get(versionId), path = [];
+    let cursor = revisionId, found = false;
+    while (cursor && !known.has(cursor)) {
+      path.push(cursor);
+      const revision = revisions.get(cursor);
+      if (revision.paragraphVersionIds.includes(versionId)) { found = true; break; }
+      cursor = revision.parentId;
+    }
+    if (cursor && known.has(cursor)) found = known.get(cursor);
+    for (const id of path) known.set(id, found);
+    return found;
+  };
+  for (const record of [...branches.values(), ...revisions.values()]) {
+    validateSteering(record.steering, value.paragraphVersions);
+    if (!record.steering.anchors.length) continue;
+    const headId = record.headRevisionId || record.id;
+    if (record.steering.anchors.some(a => !sourceInAncestry(headId, a.versionId))) bad('anchor source is outside branch ancestry.');
+    if (record.headRevisionId && record.steering.anchors.some(a => a.status === 'active' && !revisions.get(headId).paragraphVersionIds.includes(a.versionId))) bad('active anchor is outside the current draft.');
+  }
   validateMemory(value);
   validateReviews(value);
   for (const revision of revisions.values()) if (revision.generation) validateContext(revision.generation.context, value, revision.branchId);
   return copy(value);
 }
 
-function addRevision(workspace, content, summary, source, restoredFrom = null, versionIds = null, operationId = null, context = null) {
+function addRevision(workspace, content, summary, source, restoredFrom = null, versionIds = null, operationId = null, context = null, steering = null) {
   const branch = workspace.branches.find(b => b.id === workspace.activeBranchId);
   const prior = workspace.revisions.find(r => r.id === branch.headRevisionId);
   if (!versionIds) {
@@ -158,6 +186,10 @@ function addRevision(workspace, content, summary, source, restoredFrom = null, v
   const revision = { id: uuid(), branchId: branch.id, parentId: prior?.id || null, title: content.title,
     paragraphVersionIds: [...versionIds], createdAt: new Date().toISOString(), summary, source, restoredFrom,
     generation: source === 'offline' ? { operationId: operationId || uuid(), provider: 'offline-template', model: null, settings: {}, steering: null, context: copy(context) } : null };
+  if (workspace.schemaVersion >= 5) {
+    revision.steering = copy(steering || branch.steering);
+    branch.steering = remapSteering(branch.steering, workspace.paragraphVersions, versionIds);
+  }
   workspace.revisions.push(revision); branch.headRevisionId = revision.id;
   return revision.id;
 }
@@ -205,14 +237,14 @@ export class BranchEditor {
     this.#workspace = validated;
     this.#importBackup = null; if (affectsGeneration) this.epoch++;
   }
-  edit(title, paragraphs, source = 'manual', operationId = null, context = null) {
+  edit(title, paragraphs, source = 'manual', operationId = null, context = null, steering = null) {
     const project = this.project;
     const content = validateProject({ ...project, revision: 0, title, paragraphs });
     if (title === project.title && JSON.stringify(paragraphs) === JSON.stringify(project.paragraphs)) return;
     this.#transact(next => {
       const b = next.branches.find(b => b.id === next.activeBranchId);
       b.undo.push(b.headRevisionId); b.undo = b.undo.slice(-50); b.redo = [];
-      addRevision(next, content, source === 'offline' ? 'Offline sample continuation' : 'Edited draft', source, null, null, operationId, context);
+      addRevision(next, content, source === 'offline' ? 'Offline sample continuation' : 'Edited draft', source, null, null, operationId, context, steering);
     });
   }
   append(text, source = 'manual', operationId = null, context = null) { this.edit(this.project.title, [...this.project.paragraphs, { id: uuid(), text }], source, operationId, context); }
@@ -227,7 +259,7 @@ export class BranchEditor {
       if (!prefix.atEnd) {
         let number = 1; while (next.branches.some(b => b.name === `Cursor alternative ${number}`)) number++;
         branch = { id: uuid(), name: `Cursor alternative ${number}`, parentBranchId: branch.id, forkRevisionId: branch.headRevisionId,
-          headRevisionId: branch.headRevisionId, archived: false, undo: [], redo: [], memoryFactIds: inheritedFactIds(next, branch.headRevisionId) };
+          headRevisionId: branch.headRevisionId, archived: false, undo: [], redo: [], memoryFactIds: inheritedFactIds(next, branch.headRevisionId), steering: copy(branch.steering) };
         next.branches.push(branch); next.activeBranchId = branch.id;
       }
       branch.undo.push(branch.headRevisionId); branch.undo = branch.undo.slice(-50); branch.redo = [];
@@ -250,6 +282,7 @@ export class BranchEditor {
       const b = next.branches.find(b => b.id === next.activeBranchId);
       const targetId = b[direction].pop(); const target = next.revisions.find(r => r.id === targetId);
       b[direction === 'undo' ? 'redo' : 'undo'].push(b.headRevisionId);
+      b.steering = remapSteering(target.steering, next.paragraphVersions, target.paragraphVersionIds);
       addRevision(next, target, direction === 'undo' ? 'Undo edit' : 'Redo edit', direction, targetId, target.paragraphVersionIds);
     });
   }
@@ -258,6 +291,7 @@ export class BranchEditor {
     this.#transact(next => {
       const b = next.branches.find(b => b.id === next.activeBranchId), target = next.revisions.find(r => r.id === revisionId);
       b.undo.push(b.headRevisionId); b.undo = b.undo.slice(-50); b.redo = [];
+      b.steering = remapSteering(target.steering, next.paragraphVersions, target.paragraphVersionIds);
       addRevision(next, target, 'Restored earlier draft', 'restore', revisionId, target.paragraphVersionIds);
     });
   }
@@ -266,7 +300,7 @@ export class BranchEditor {
     const branchId = uuid();
     this.#transact(next => {
       next.branches.push({ id: branchId, name: name.trim(), parentBranchId: next.activeBranchId, forkRevisionId: revisionId,
-        headRevisionId: revisionId, archived: false, undo: [], redo: [], memoryFactIds: inheritedFactIds(next, revisionId) }); next.activeBranchId = branchId;
+        headRevisionId: revisionId, archived: false, undo: [], redo: [], memoryFactIds: inheritedFactIds(next, revisionId), steering: revisionId === this.branch.headRevisionId ? copy(this.branch.steering) : remapSteering(next.revisions.find(r => r.id === revisionId).steering, next.paragraphVersions, next.revisions.find(r => r.id === revisionId).paragraphVersionIds) }); next.activeBranchId = branchId;
     });
     return branchId;
   }
@@ -277,6 +311,7 @@ export class BranchEditor {
       if (!b || b.archived) bad('open a non-archived branch.'); next.activeBranchId = branchId;
     });
   }
+  setSteering(settings) { this.#transact(next => { next.branches.find(b => b.id === next.activeBranchId).steering = validateSteering(settings, next.paragraphVersions); }, false); }
   rename(name) { this.#transact(next => { next.branches.find(b => b.id === next.activeBranchId).name = name.trim(); }); }
   archive(branchId, archived = true) {
     this.#transact(next => {

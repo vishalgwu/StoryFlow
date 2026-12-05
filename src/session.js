@@ -1,3 +1,4 @@
+import { validateSteering } from './steering.js';
 import { validateProject, Editor, MAX_HISTORY_BYTES } from './domain.js';
 import { BranchEditor } from './history.js';
 import { validateContextRecord } from './memory.js';
@@ -22,10 +23,11 @@ export function validateSession(value) {
   }
   if (new TextEncoder().encode(JSON.stringify([value.undo, value.redo])).length > MAX_HISTORY_BYTES) throw new Error('Recovery history exceeds its storage budget.');
   const working = value.working;
-  if (working !== null && (!working || Object.keys(working).some(k => !['paragraphId', 'text'].includes(k)) ||
+  if (working !== null && (!working || Object.keys(working).some(k => !['paragraphId', 'text', 'steering'].includes(k)) ||
       !project.paragraphs.some(p => p.id === working.paragraphId) || typeof working.text !== 'string' || working.text.length > 20_000)) {
     throw new Error('Invalid paragraph recovery draft.');
   }
+  if (working?.steering !== undefined) validateSteering(working.steering);
   const proposal = value.proposal;
   if (proposal !== null && (!proposal || Object.keys(proposal).some(k => !['id', 'projectId', 'branchId', 'text', 'status', 'context', 'ai'].includes(k)) ||
       !['id', 'projectId', 'branchId'].every(key => typeof proposal[key] === 'string' && proposal[key].length > 0 && proposal[key].length <= 100) ||
@@ -35,10 +37,11 @@ export function validateSession(value) {
   }
   if (proposal?.ai !== undefined) {
     const ai = proposal.ai;
-    if (!ai || ![5, 6].includes(Object.keys(ai).length) || Object.keys(ai).some(key => !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions', 'cursor'].includes(key)) || !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions'].every(key => Object.hasOwn(ai, key)) ||
+    if (!ai || ![5, 6, 7].includes(Object.keys(ai).length) || Object.keys(ai).some(key => !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions', 'cursor', 'steering'].includes(key)) || !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions'].every(key => Object.hasOwn(ai, key)) ||
         !['continue', 'rewrite'].includes(ai.mode) || ![ai.baseRevisionId, ai.model].every(value => typeof value === 'string' && value.length > 0 && value.length <= 120) ||
         typeof ai.instructions !== 'string' || ai.instructions.length > 2000 ||
         (ai.mode === 'continue' ? ai.paragraphId !== null : typeof ai.paragraphId !== 'string' || !ai.paragraphId || ai.paragraphId.length > 100)) throw new Error('Invalid AI proposal recovery.');
+    if (ai.steering !== undefined) validateSteering(ai.steering);
     if (Object.hasOwn(ai, 'cursor')) {
       const cursor = ai.cursor;
       if (ai.mode !== 'continue' || !cursor || Object.keys(cursor).length !== 5 || !['branchId', 'revisionId', 'wordIndex', 'wordCount', 'joinParagraphId'].every(key => Object.hasOwn(cursor, key)) ||

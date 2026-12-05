@@ -139,9 +139,14 @@ export function createCanvas({ getEditor, canWrite, onMutation, onBeginWriting, 
     for (const prose of document.querySelectorAll('.canvas-prose')) {
       prose.replaceChildren();
       const paragraph = project.paragraphs.find(p => p.id === prose.dataset.paragraphId);
+      let offset = 0;
+      const anchors = getEditor().branch.steering.anchors.filter(a => a.status === "active" && a.paragraphId === paragraph.id);
       for (const part of paragraph.text.split(/(\s+)/u)) {
-        if (!part || /^\s+$/u.test(part)) { prose.append(document.createTextNode(part)); continue; }
-        const span = document.createElement('span'); span.className = 'story-word'; span.dataset.word = count++; span.textContent = part; prose.append(span);
+        if (!part || /^\s+$/u.test(part)) { prose.append(document.createTextNode(part)); offset += part.length; continue; }
+        const span = document.createElement('span'); span.className = 'story-word'; span.dataset.word = count++; span.textContent = part;
+        const matches = anchors.filter(a => a.start < offset + part.length && a.end > offset);
+        if (matches.length) { span.classList.add('anchored-word'); span.dataset.weight = Math.max(...matches.map(a => a.weight)); if (matches.some(a => a.pinned)) span.classList.add('pinned-word'); }
+        offset += part.length; prose.append(span);
       }
     }
     spans = [...document.querySelectorAll('.story-word')]; paintedIndex = -1; paint();

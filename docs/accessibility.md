@@ -8,6 +8,12 @@ The keyboard scenario activates the skip link, enters a passage, saves with Ctrl
 
 Each audited state attaches its full axe JSON result. Desktop/narrow continuity screenshots are also attached. The HTML Playwright report retains these attachments. GitHub Actions retains browser evidence for seven days on successful and failed runs. Local artifacts are under ignored `playwright-report/` and `test-results/`; use `npx playwright show-report` to inspect the HTML report.
 
+## Visual steering (v0.10.0)
+
+The visual canvas selection path has a native readonly source-textarea alternative: choose a passage, select text using Shift+Arrow, then Add selected anchor. Anchors expose their quote, active/needs-review state, weight and pin in ordinary labeled controls. Relinking requires a new explicit selection. Replacing an anchor card returns focus to the same control when it still exists. Active/pinned highlights are supplementary to these textual states; color is not the only signal.
+
+`tests/browser/steering.spec.js` audits the expanded panel with an anchor at 320px using axe WCAG 2 A/AA and 2.1 A/AA rules, and checks document reflow. It also covers direct canvas selection, native source selection, branch/reload persistence and guarded generation. A mobile screenshot is attached to the report. Manual assistive-technology checks remain open.
+
 ## Manual release follow-up
 
 These checks have **not** been performed with a human screen-reader user or across all browser/assistive technology combinations. Before a broader product release, verify NVDA with Chrome/Firefox and VoiceOver with Safari; status announcement frequency during streamed output/review; reading order and keyboard discovery with realistic long projects; browser zoom to 200% and 400%; OS high contrast; and speech input. Perform a writer usability study and document any barriers. Automated checks and fixture coverage do not substitute for these checks. Current verified runtime targets are Chrome on Windows and Chromium in Linux CI.

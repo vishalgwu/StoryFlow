@@ -97,7 +97,7 @@ test('release journey preserves original branch, approved memory, repairs and po
   await page.getByRole('button', { name: 'Apply patch', exact: true }).click(); await saved(page);
   const download = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export project', exact: true }).click();
   const backup = await download, bytes = await readFile(await backup.path());
-  const workspace = JSON.parse(bytes); expect(workspace.schemaVersion).toBe(4); expect(workspace.reviewRuns[0].findings[0].decision).toBe('applied');
+  const workspace = JSON.parse(bytes); expect(workspace.schemaVersion).toBe(5); expect(workspace.reviewRuns[0].findings[0].decision).toBe('applied');
   await page.reload(); await saved(page);
   await expect(page.getByRole('textbox', { name: 'PASSAGE 2', exact: true })).toHaveValue('Elara searched for the missing key.');
   page.on('dialog', dialog => dialog.accept());

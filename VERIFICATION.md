@@ -1,3 +1,23 @@
+# v0.10.0: visual steering
+
+Story under test: select exact story text → save branch-specific anchors/style → capture an AI request → validate and map settings in the server prompt → stream a separate proposal → review/save → inspect the original settings in history/export.
+
+| Boundary | Evidence |
+| --- | --- |
+| Settings/source validation | Domain tests reject hidden fields, out-of-range weights, foreign sources and legacy fields smuggled into schema 4; migration preserves history IDs |
+| Browser input and persistence | Direct canvas selection and keyboard-accessible source selection; weights/pins/tone/pace survive branch switching, reload and export |
+| Edits and cursor | Safe edits remap sources; ambiguous/overlapping/deleted text becomes stale; stale or beyond-cursor pins block before requests/branch mutation; relinking is explicit |
+| Client → server | Browser test inspects exact quote/weight/pin/tone/pace payload; server test rejects invalid controls before calling its mocked provider |
+| Prompt and response | Shared deterministic guidance reaches provider options; pinned rewrite phrase loss produces an error frame, never a completed proposal |
+| Response → saved history | Changing live controls while streaming leaves the proposal ready and its original snapshot unchanged; accepted revision records that snapshot while next-request settings stay independent |
+| Accessibility | Open steering controls and anchor cards pass axe at 320px with no horizontal overflow; existing keyboard/reflow/reduced-motion checks remain in the full suite |
+
+`npm run check`: **84 Node tests and 30 evaluation fixtures**. Full Chrome regression: **69 browser scenarios** against the 19-asset packaged build. The original 30 development fixtures retain their previous results; they are not an evaluation of steering effectiveness.
+
+Model responses are mocked and regression servers clear AI credentials. No paid request, model-quality improvement, direct attention manipulation, Safari/Firefox or manual screen-reader certification is claimed. Production account configuration and real inference remain separate acceptance checks. The verification workflow follows the Vercel verification skill.
+
+---
+
 # v0.9.0: cursor-aware OpenAI continuation
 
 `npm run check`: 77 Node tests and 30 evaluation cases. Browser suite: 63 scenarios. New pure planning tests verify an unchanged source, exact prefix selection, join targets, and beginning/boundary/end behavior. Recovery tests preserve the original cursor/target while accepting older AI records and rejecting malformed anchors.
