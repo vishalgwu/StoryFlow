@@ -29,6 +29,9 @@ test('interrupted runs recover checkpointed output without inventing usage, char
   const recovered = restoreSession(snapshot(e)).editor.workspace.aiRuns[0];
   assert.equal(recovered.status, 'interrupted'); assert.equal(recovered.output, 'Partial words.'); assert.equal(recovered.receipt, null); assert.deepEqual(recovered.acceptedRevisionIds, []);
   assert.equal(e.workspace.aiRuns[0].status, 'running');
+  const importedLive = new BranchEditor(); importedLive.replace(e.workspace);
+  assert.equal(importedLive.workspace.aiRuns[0].status, 'interrupted');
+  assert.equal(importedLive.workspace.aiRuns[0].output, 'Partial words.');
   e.replace(new BranchEditor().workspace);
   const imported = restoreSession(snapshot(e)).editor; imported.restore('undo');
   assert.equal(imported.workspace.aiRuns[0].status, 'interrupted');

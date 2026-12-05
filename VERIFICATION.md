@@ -8,7 +8,7 @@ Story under test: create and checkpoint a request → confirm server settings �
 | Client → API | Request records exist before POST; existing authentication, body limits, cancellation and stale-owner checks remain tested |
 | SDK → receipt | The real installed OpenAI adapter consumes mocked Responses frames with input/cache/output/reasoning counts; the handler emits a receipt with exact counters, single-count pricing and measured timing |
 | Receipts → UI | Validated metadata is displayed/exported; tests reject malformed counters, duplicate receipts, fake prices and credential fields |
-| Incomplete/failure paths | Stop and reload retain canceled/interrupted runs with unknown usage; a post-generation content rejection retains usage and original output without acceptance |
+| Incomplete/failure paths | Stop, reload and import retain canceled/interrupted runs with unknown usage; a post-generation content rejection retains usage and original output without acceptance |
 | Ownership and capacity | Late results retain original branch scope; foreign links fail; the run limit refuses additions without pruning; 5,000-revision editor-limit regression remains covered |
 | Accessibility | Expanded history/output/provenance passes axe at 320px without document overflow; the full existing accessibility suite remains active |
 

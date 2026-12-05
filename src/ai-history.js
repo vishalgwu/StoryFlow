@@ -2,6 +2,11 @@ import { validateAIRequest, buildAIPrompt, PROMPT_VERSION } from './ai-prompt.js
 import { validateSteering, wireSteering } from './steering.js';
 import { validateContextRecord } from './memory.js';
 export const MAX_AI_RUNS = 500;
+export function interruptAIRuns(workspace) {
+  for (const run of workspace.aiRuns) if (run.status === 'running') {
+    run.status = 'interrupted'; run.endedAt = new Date(Math.max(Date.now(), Date.parse(run.startedAt))).toISOString();
+  }
+}
 export const shape = (v, keys) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 const str = (v, max, required = false) => typeof v === 'string' && v.length <= max && (!required || v.trim().length > 0);
 const id = v => str(v, 120, true);

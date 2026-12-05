@@ -1,4 +1,4 @@
-import { MAX_AI_RUNS, validateAIRun } from './ai-history.js';
+import { MAX_AI_RUNS, validateAIRun, interruptAIRuns } from './ai-history.js';
 import { defaultSteering, validateSteering, remapSteering } from './steering.js';
 import { createProject, validateProject, MAX_BYTES } from './domain.js';
 import { cursorPrefix } from './cursor.js';
@@ -289,6 +289,7 @@ export class BranchEditor {
   }
   replace(workspace) {
     const next = validateWorkspace(workspace);
+    interruptAIRuns(next);
     this.#importBackup = { direction: 'undo', workspace: this.workspace }; this.#workspace = next; this.epoch++;
   }
   restore(direction) {
@@ -347,7 +348,7 @@ export class BranchEditor {
   }
   recoverAIRuns() {
     const interrupt = workspace => {
-      for (const run of workspace.aiRuns) if (run.status === 'running') { run.status = 'interrupted'; run.endedAt = new Date(Math.max(Date.now(), Date.parse(run.startedAt))).toISOString(); }
+      interruptAIRuns(workspace);
       return validateWorkspace(workspace);
     };
     this.#workspace = interrupt(this.workspace);

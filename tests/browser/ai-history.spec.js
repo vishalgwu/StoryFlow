@@ -59,7 +59,10 @@ test('reload preserves checkpointed partial output and marks its run interrupted
     };
   }, { model, configuration });
   await setup(page); await page.locator('#ai-generate').click(); await expect(page.locator('#preview')).toContainText('Checkpoint fragment.'); await saved(page);
+  const liveBackup = await exported(page); expect(liveBackup.data.aiRuns[0].status).toBe('running');
   await page.reload(); await saved(page); await expect(page.locator('#ai-run-info')).toContainText('interrupted'); await expect(page.locator('#ai-run-output')).toContainText('Checkpoint fragment.');
+  page.once('dialog', d => d.accept()); await page.locator('#file').setInputFiles(liveBackup.path); await saved(page);
+  await expect(page.locator('#ai-run-info')).toContainText('interrupted'); await expect(page.locator('#ai-run-output')).toContainText('Checkpoint fragment.');
   const { data } = await exported(page); expect(data.aiRuns[0].receipt).toBeNull(); expect(data.aiRuns[0].acceptedRevisionIds).toEqual([]); expect(data.revisions.at(-1).generation).toBeNull();
 });
 test('late results stay linked to their original branch and history filtering respects ownership', async ({ page }) => {
