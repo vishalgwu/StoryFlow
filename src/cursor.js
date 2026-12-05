@@ -13,3 +13,21 @@ export function cursorPrefix(project, position) {
   const word = words[position.wordIndex - 1], index = project.paragraphs.findIndex(p => p.id === word.paragraphId);
   return { paragraphs: project.paragraphs.slice(0, index + 1).map((p, i) => ({ ...p, text: i === index ? p.text.slice(0, word.end) : p.text })), atEnd: false };
 }
+
+export function planContinuation(project, position) {
+  const prefix = cursorPrefix(project, position), last = prefix.paragraphs.at(-1);
+  const original = last && project.paragraphs.find(p => p.id === last.id);
+  return { ...prefix, cursor: {
+    branchId: project.branchId, revisionId: project.revision, wordIndex: position.wordIndex,
+    wordCount: storyWords(project).length,
+    joinParagraphId: !prefix.atEnd && last && original.text.slice(last.text.length).trim() ? last.id : null
+  } };
+}
+
+export function joinContinuation(prefix, output) {
+  const text = output.trimStart();
+  if (!text) return prefix;
+  if (!prefix) return text;
+  const separator = /\s$/u.test(prefix) || ',.;:!?…)]}'.includes(text[0]) ? '' : ' ';
+  return prefix + separator + text;
+}

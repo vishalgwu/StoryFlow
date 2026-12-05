@@ -1,3 +1,13 @@
+# v0.9.0 — OpenAI continuation from the story cursor
+
+OpenAI continuation now captures the selected ⊕ position. An earlier word forks a prefix branch before context assembly and streaming; the source branch keeps the full original ending. The AI panel shows the current target, and the circle menu opens AI writing directly. Rewriting remains selected-passage based and ignores the cursor.
+
+Output remains a proposal. Review joins text to a cut passage or opens a new passage at a boundary, then uses the existing Save/Cancel edit workflow. Cursor origin and join target survive proposal recovery and retry. Validation failures before branching make no alternative; later preparation/provider/save failures can leave the recoverable prefix branch, with the original ending still preserved. The existing 20,000-character passage limit also applies to joined text.
+
+Validation: 77 Node tests, 30 evaluation cases and 63 browser scenarios, including prefix-only requests/context, source-branch preservation, joined approval/reload/undo, cancellation/retry, switch-away-and-back invalidation, beginning/end behavior and rewrite isolation. Model transport is mocked; genuine account inference still requires valid Production configuration.
+
+---
+
 # v0.8.0 — OpenAI continuation and passage adjustment
 
 - Server-side OpenAI Responses integration with a private studio access code, bounded inputs/output, cancellation, no automatic retries, redacted errors and explicit missing-key setup.

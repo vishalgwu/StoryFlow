@@ -1,6 +1,6 @@
 import { storyWords } from './cursor.js';
 const $ = id => document.getElementById(id);
-export function createCanvas({ getEditor, canWrite, onMutation, onBeginWriting, onError }) {
+export function createCanvas({ getEditor, canWrite, onMutation, onBeginWriting, onBeginAI, onError }) {
   let scope = '', index = 0, words = [], spans = [], dragging = null, moved = false, animation = 0, paintedIndex = -1;
   const cursor = $('story-cursor');
   const position = () => { const p = getEditor().project; return { projectId: p.id, branchId: p.branchId, baseRevisionId: p.revision, wordIndex: index }; };
@@ -24,6 +24,11 @@ export function createCanvas({ getEditor, canWrite, onMutation, onBeginWriting, 
     $('cursor-hint').textContent = atEnd ? 'Drag ⊕ to a word · arrow keys move it · click to write' : 'Writing here creates a new branch. Your original ending stays saved.';
     $('cursor-write').disabled = !canWrite(); cursor.disabled = !canWrite();
     $('cursor-submit').disabled = !canWrite();
+    $('cursor-ai').disabled = !canWrite();
+    const aiTarget = $('ai-mode').value === 'rewrite' ? 'Rewriting uses the selected passage; it does not move or branch at the circle.' :
+      atEnd ? 'OpenAI will continue at the end. No alternative branch is created.' :
+      `OpenAI will continue ${index ? `after word ${index} of ${words.length}` : 'from the beginning'} on a new branch. The original ending stays saved.`;
+    if ($('ai-cursor-target').textContent !== aiTarget) $('ai-cursor-target').textContent = aiTarget;
   }
   function choose(value, reveal = false) {
     index = Math.max(0, Math.min(words.length, value)); paint();
@@ -60,6 +65,7 @@ export function createCanvas({ getEditor, canWrite, onMutation, onBeginWriting, 
   $('cursor-write').onclick = startWriting;
   $('cursor-close').onclick = close;
   $('cursor-submit').onclick = startWriting;
+  $('cursor-ai').onclick = () => { if (canWrite()) { $('cursor-composer').hidden = true; onBeginAI(); } };
   $('cursor-composer').onkeydown = event => { if (event.key === 'Escape') { event.preventDefault(); close(); } };
   $('paragraphs').addEventListener('click', event => {
     const word = event.target.closest('.story-word');
@@ -140,5 +146,5 @@ export function createCanvas({ getEditor, canWrite, onMutation, onBeginWriting, 
     }
     spans = [...document.querySelectorAll('.story-word')]; paintedIndex = -1; paint();
   }
-  return { render, updateControls: () => paint(false), prepare, atEnd: () => index === words.length };
+  return { render, updateControls: () => paint(false), prepare, getPosition: position, atEnd: () => index === words.length };
 }

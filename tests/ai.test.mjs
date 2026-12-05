@@ -122,3 +122,17 @@ test('AI proposal recovery preserves ownership and directions but refuses creden
   assert.throws(() => validateGeneratedText(body, body.draft), /repeated saved prose/);
   assert.throws(() => validateGeneratedText({ ...body, mode: 'rewrite', passage: 'Unchanged passage.' }, 'UNCHANGED passage!'), /no changes/);
 });
+
+test('cursor-bound AI proposals recover their original target and reject malformed anchors', () => {
+  const editor = new BranchEditor();
+  const proposal = { id: crypto.randomUUID(), projectId: editor.project.id, branchId: editor.project.branchId, text: 'A continuation', status: 'running', context: null,
+    ai: { mode: 'continue', paragraphId: null, baseRevisionId: editor.project.revision, model: 'test-model', instructions: '',
+      cursor: { branchId: editor.project.branchId, revisionId: editor.project.revision, wordIndex: 2, wordCount: 20, joinParagraphId: editor.project.paragraphs[0].id } } };
+  const record = snapshot(editor, null, proposal), recovered = restoreSession(record);
+  assert.equal(recovered.proposal.status, 'interrupted'); assert.deepEqual(recovered.proposal.ai.cursor, proposal.ai.cursor);
+  const invalid = structuredClone(record); invalid.proposal.ai.cursor.wordIndex = 21;
+  assert.throws(() => validateSession(invalid), /AI cursor recovery/);
+  invalid.proposal.ai.cursor = { ...proposal.ai.cursor, secret: 'not-allowed' };
+  assert.throws(() => validateSession(invalid), /AI cursor recovery/);
+  delete record.proposal.ai.cursor; assert.doesNotThrow(() => restoreSession(record));
+});

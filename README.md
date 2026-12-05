@@ -6,7 +6,7 @@ A local-first writing studio for individual fiction writers: edit safely, explor
 
 ## Project status
 
-**Version: 0.8.0. Goal audit: December 4, 2026.**
+**Version: 0.9.0. Goal audit: December 4, 2026.**
 
 The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering and its comparison study are still missing; memory and continuity review are conservative local baselines. There is no measured whole-project completion percentage.
 
@@ -25,9 +25,9 @@ Earlier releases described Phases 0–5 as complete **for their narrowed local-p
 | Area | Implemented now | Remaining against the project goal |
 | --- | --- | --- |
 | Editor and saved stories | Blank new stories; saved-story selector; title/passage editing; explicit save/cancel; IndexedDB autosave; recovery and undo/redo | Individual-story deletion; broader real-writer usability checks |
-| Story cursor | Movable ⊕ cursor, keyboard/pointer control, manual writing at an earlier word, safe prefix branches | Real OpenAI continuation at the selected cursor position; attention anchors and steering |
+| Story cursor | Movable ⊕ cursor; keyboard/pointer control; manual, demo and OpenAI continuation at an earlier word; safe prefix branches | Attention anchors and visual steering |
 | Branches and history | Immutable revisions, named/archived branches, nested explorer, prose comparison, restore, versioned export/import | Generation/steering settings comparison and richer AI provenance |
-| OpenAI writing | Continuation at the end; selected-passage rewriting; directions/references; prepared memory context; streaming proposals; approval before saving; cancellation and stale-output checks | Production setup and a genuine end-to-end model/account test; real-story quality evaluation |
+| OpenAI writing | Continuation at the selected cursor; selected-passage rewriting; directions/references; prepared memory context; streaming proposals; approval before saving; cancellation and stale-output checks | Production setup and a genuine end-to-end model/account test; real-story quality evaluation |
 | Story memory | Pending/accepted/dismissed facts, quoted evidence, branch/time/character scope, stale-evidence handling, locks, inspectable context | Semantic retrieval, source-versioned summaries, and broader extraction/retrieval evaluation |
 | Continuity review | Bounded local workflow; cited explicit-possession and matching can/cannot conflicts; edited repairs, dismissal, intentional exceptions, undo | Wider conflict coverage and held-out evaluation; general narrative understanding is not implemented |
 | Visual steering | No dedicated steering controls | Anchors, weights/pins, tone/pace controls, edit-remapping rules, exact steering snapshots and measured effects |
@@ -113,17 +113,17 @@ The public setup diagnostic reports failing requirements without showing secret 
 
 Move ⊕ by dragging, clicking a word, or using arrow keys and Home/End. Return it to the end with the dedicated control or double-click. Manual writing or the local demo at an earlier position creates a prefix branch and preserves the original ending.
 
-Name, open, compare, rename, archive/reopen and restore branches through the explorer. Restore creates a recovery revision rather than erasing later work. Real OpenAI continuation currently uses the full draft **at its end**, regardless of the circle position; selected-passage rewriting is its separate adjustment workflow.
+Name, open, compare, rename, archive/reopen and restore branches through the explorer. Restore creates a recovery revision rather than erasing later work. OpenAI continuation now uses the selected circle position too. An earlier point creates a saved alternative branch before the request; only the prefix and its eligible memory context are sent. The original ending remains on the source branch. A failure or cancellation keeps the prefix branch available, and you can return to the original in Branches.
 
 ### Continue or adjust with OpenAI
 
-1. Expand **AI writing · Continue or rewrite** and enter the studio access code.
-2. Choose **Continue story at the end**, or **Rewrite a selected passage** and select the target.
+1. Move ⊕ to the desired word, or leave it at the end. Open **AI writing · Continue or rewrite** and enter the studio access code. The circle menu also has **AI writing from here**, which opens the panel without generating yet.
+2. Choose **Continue from story cursor**, or **Rewrite a selected passage** and select the target.
 3. Add directions/references. An empty story can start from a premise in this field; rewriting requires a non-empty passage and directions.
 4. Choose **Generate with OpenAI**. The current draft, prepared branch memory, directions and selected passage are sent to the server and OpenAI.
-5. Read the streamed proposal in the AI panel. **Review AI text in editor** opens it as an unapplied edit. Adjust it, then choose **Save changes** or **Cancel edit**.
+5. Read the streamed proposal in the AI panel. If the cursor cut through a passage, reviewing joins the new text to its prefix; at a paragraph boundary it opens a new passage. At the beginning, supply a premise in Directions and references. Rewriting ignores the cursor and uses the selected passage. **Review AI text in editor** opens it as an unapplied edit. Adjust it, then choose **Save changes** or **Cancel edit**.
 
-Stop attempts to abort the provider request. Failed, interrupted or stale output stays separate and can be exported; it is not automatically saved over your story or replaced by an offline template. A changed prose revision/branch blocks applying a completed stale proposal. For an appended continuation, cancel can leave an empty new passage; undo can recover the previous draft.
+Stop attempts to abort the provider request. Failed, interrupted or stale output stays separate and can be exported; it is not automatically saved over your story or replaced by an offline template. A changed prose revision/branch blocks applying a completed stale proposal, including switching away and back while the request runs. The original cursor and join target recover with the proposal; retrying an unchanged cut branch preserves the join target. For an appended continuation, cancel can leave an empty new passage; undo can recover the previous draft.
 
 **A useful live acceptance case:** start `Man and Wild` with a rescuer entering the jungle at night to find a missing boy and encountering a lion. Ask for a new tense scene that continues the search without repeating the opening. Verify that the proposal is relevant, does not become a generic traveler sample, preserves the saved draft until approval, and can be rewritten/cancelled. This is a test to perform with the configured account, not a claimed paid-test result.
 
@@ -201,8 +201,8 @@ The shared studio code, one-active-request guard and ten-second cooldown protect
 
 | Evidence | Current result | What it does not establish |
 | --- | --- | --- |
-| `npm run check` | Syntax/build-integrity checks, 75 Node tests and 30 evaluation fixtures | Real account permissions, model quality or whole-product completion |
-| Browser regression suite | 56 scenarios; passing CI on the audited baseline | Every browser/device or a human usability study |
+| `npm run check` | Syntax/build-integrity checks, 77 Node tests and 30 evaluation fixtures | Real account permissions, model quality or whole-product completion |
+| Browser regression suite | 63 scenarios; passing CI on the audited baseline | Every browser/device or a human usability study |
 | Continuity development fixtures | 20 cases: 6 TP, 0 FP, 4 FN, 10 TN; precision 100%, recall 60%; emitted citations exact | General continuity accuracy; cases are synthetic and known during development |
 | Memory development fixtures | 10/10 expected inclusion decisions | Semantic ranking quality or retrieval performance on real fiction |
 | OpenAI transport/UI tests | Mock responses, including the real SDK decoding OpenAI Responses events | A successful billed request with the owner's key |
@@ -236,7 +236,6 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 | Priority | Work | Owner and completion evidence |
 | --- | --- | --- |
 | P0 | Correct Production configuration and complete real OpenAI acceptance | Owner sets secrets; owner/Codex verify continuation, rewrite, stop, recovery, ownership and relevance on a real request. Never share keys in chat |
-| P1 | Connect OpenAI continuation to earlier circle positions | Codex: capture the selected prefix, preserve the original branch and verify stale-output safety with the live path |
 | P1 | Implement visual steering | Codex: accessible controls, documented prompt mapping, anchor-remapping rules, saved settings and comparisons. Do not label prompt controls as direct access to internal model attention |
 | P1 | Preserve permanent generation provenance | Codex: retain provider/model, directions, prompt version, context, actual settings, finish status and revision linkage in history/export without secrets |
 | P2 | Improve memory and continuity capability | Codex: measured semantic retrieval, source-versioned summaries and stale invalidation; expand review categories based on a labelled held-out set and preserve approval/abstention boundaries |
@@ -258,7 +257,7 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 
 Cross-device sync, collaboration, per-user accounts, additional/local model providers, narrative-arc planning and cache optimisation are possible later choices. A vector database, multi-agent framework or queue is not required merely to complete the current single-writer workflow. No explicit KV-cache control or measured cache savings are claimed.
 
-The next useful milestone is a verified real OpenAI writing slice, followed by cursor integration and visual steering—not a simultaneous rewrite of every subsystem.
+Cursor integration is implemented and covered by mocked transport tests. The next useful milestone is a verified real OpenAI writing slice, followed by visual steering—not a simultaneous rewrite of every subsystem.
 
 ## License
 

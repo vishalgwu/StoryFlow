@@ -1,3 +1,11 @@
+# v0.9.0 addendum: cursor-bound OpenAI writing
+
+`planContinuation` validates and captures a source cursor without changing the workspace. The app preflights the selected prefix, uses the existing atomic prefix-branch transaction, then assembles eligible context from that branch and captures generation ownership. No discarded suffix is sent as recent prose. The source branch is preserved, including when a later preparation/provider/save stage fails.
+
+AI proposal recovery optionally records source branch/revision, word offset/count and a cut-passage join target. The review action checks the current project/branch/head before joining a partial passage or appending at a boundary. Save remains explicit; stale/cancelled output is never automatically committed. An unchanged prefix branch can retry with its recovered join target. Old AI proposal records without a cursor field remain readable. Rewriting ignores the circle and keeps its existing target ownership.
+
+---
+
 # v0.8.0 addendum: authenticated OpenAI writing
 
 The browser-native editor now uses an optional same-origin `/api/story` Node.js endpoint. `api/story.js` is Vercel's entry point; `server/story-ai.js` shares request validation, authentication, prompting and streaming with localhost. `src/live-ai.js` decodes bounded NDJSON frames. AI SDK 7.1.1 and OpenAI provider 4.0.130 are server-only runtime dependencies. Public build output contains 17 allowlisted assets and no SDK, credentials or server implementation.

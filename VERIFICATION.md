@@ -1,3 +1,13 @@
+# v0.9.0: cursor-aware OpenAI continuation
+
+`npm run check`: 77 Node tests and 30 evaluation cases. Browser suite: 63 scenarios. New pure planning tests verify an unchanged source, exact prefix selection, join targets, and beginning/boundary/end behavior. Recovery tests preserve the original cursor/target while accepting older AI records and rejecting malformed anchors.
+
+Seven new browser cases verify prefix-only AI draft/context, an original ending preserved across reloads, in-place joined text only after approval, undo, source-cursor recovery, stale results after switching away and back, Stop/reload/retry without another branch, empty-prefix premise generation, and preflight failures without a model request or branch mutation. Existing end-continuation and rewrite cases assert that those paths do not fork unnecessarily; rewrite sends the full selected passage even with an earlier circle position.
+
+The tests use intercepted model transport and fake studio credentials, not paid inference. Production configuration and real-model narrative quality remain separate acceptance checks. Portable story schema remains v4; the optional AI cursor field extends the existing internal recovery envelope without changing old records.
+
+---
+
 # v0.8.0: OpenAI writing
 
 `npm run check`: 75 Node tests and 30 evaluation cases. Browser gate: 56 scenarios against the packaged app. Seven server/recovery tests cover missing configuration, no credential leakage in status/errors, access-code authentication, origin and request limits, bounded calls and no retries, prompt content, failure/partial-output framing, duplicate prose checks, cancellation on disconnect, strict AI proposal recovery, and the installed SDK consuming realistic OpenAI Responses SSE frames.

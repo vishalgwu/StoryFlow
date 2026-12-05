@@ -35,10 +35,17 @@ export function validateSession(value) {
   }
   if (proposal?.ai !== undefined) {
     const ai = proposal.ai;
-    if (!ai || Object.keys(ai).length !== 5 || !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions'].every(key => Object.hasOwn(ai, key)) ||
+    if (!ai || ![5, 6].includes(Object.keys(ai).length) || Object.keys(ai).some(key => !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions', 'cursor'].includes(key)) || !['mode', 'paragraphId', 'baseRevisionId', 'model', 'instructions'].every(key => Object.hasOwn(ai, key)) ||
         !['continue', 'rewrite'].includes(ai.mode) || ![ai.baseRevisionId, ai.model].every(value => typeof value === 'string' && value.length > 0 && value.length <= 120) ||
         typeof ai.instructions !== 'string' || ai.instructions.length > 2000 ||
         (ai.mode === 'continue' ? ai.paragraphId !== null : typeof ai.paragraphId !== 'string' || !ai.paragraphId || ai.paragraphId.length > 100)) throw new Error('Invalid AI proposal recovery.');
+    if (Object.hasOwn(ai, 'cursor')) {
+      const cursor = ai.cursor;
+      if (ai.mode !== 'continue' || !cursor || Object.keys(cursor).length !== 5 || !['branchId', 'revisionId', 'wordIndex', 'wordCount', 'joinParagraphId'].every(key => Object.hasOwn(cursor, key)) ||
+          ![cursor.branchId, cursor.revisionId].every(value => typeof value === 'string' && value.length > 0 && value.length <= 120) ||
+          !Number.isSafeInteger(cursor.wordIndex) || !Number.isSafeInteger(cursor.wordCount) || cursor.wordIndex < 0 || cursor.wordIndex > cursor.wordCount || cursor.wordCount > 2000000 ||
+          (cursor.joinParagraphId !== null && (typeof cursor.joinParagraphId !== 'string' || !cursor.joinParagraphId || cursor.joinParagraphId.length > 100))) throw new Error('Invalid AI cursor recovery.');
+    }
   } else if (proposal?.status === 'ready') throw new Error('Invalid AI proposal status.');
   if (proposal?.context !== undefined) validateContextRecord(proposal.context);
   return structuredClone({ ...value, project });

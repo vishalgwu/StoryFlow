@@ -1,12 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BranchEditor, parseWorkspace } from '../src/history.js';
-import { storyWords, cursorPrefix } from '../src/cursor.js';
+import { storyWords, cursorPrefix, planContinuation, joinContinuation } from '../src/cursor.js';
 const position = (editor, wordIndex) => ({ projectId: editor.project.id, branchId: editor.branch.id, baseRevisionId: editor.project.revision, wordIndex });
 function story() {
   const editor = new BranchEditor(); editor.edit('A living draft', editor.project.paragraphs.map(p => ({ ...p, text: 'Elara found the moonlit gate.' })));
   editor.append('The old ending stays safe.'); return editor;
 }
+
+test('AI continuation plans capture the prefix and join only a cut passage, without changing the source', () => {
+  const editor = story(), before = editor.workspace;
+  const middle = planContinuation(editor.project, position(editor, 3));
+  assert.equal(middle.paragraphs[0].text, 'Elara found the');
+  assert.equal(middle.cursor.joinParagraphId, editor.project.paragraphs[0].id);
+  assert.equal(middle.cursor.wordCount, storyWords(editor.project).length);
+  assert.equal(middle.cursor.revisionId, editor.project.revision);
+  assert.equal(planContinuation(editor.project, position(editor, 5)).cursor.joinParagraphId, null);
+  assert.equal(planContinuation(editor.project, position(editor, 0)).paragraphs.length, 0);
+  assert.equal(planContinuation(editor.project, position(editor, storyWords(editor.project).length)).atEnd, true);
+  assert.deepEqual(editor.workspace, before);
+  assert.equal(joinContinuation('Elara found the', ' hidden gate.'), 'Elara found the hidden gate.');
+  assert.equal(joinContinuation('Elara waited', '. The gate opened.'), 'Elara waited. The gate opened.');
+  assert.equal(joinContinuation('Elara waited ', ' beside the gate.'), 'Elara waited beside the gate.');
+});
 test('word boundaries preserve punctuation, whitespace and Unicode exactly', () => {
   const editor = new BranchEditor(); editor.edit('Unicode', editor.project.paragraphs.map(p => ({ ...p, text: 'Élara  👋\nfound the key.' })));
   assert.deepEqual(storyWords(editor.project).map(w => w.text), ['Élara', '👋', 'found', 'the', 'key.']);

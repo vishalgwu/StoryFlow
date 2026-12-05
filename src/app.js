@@ -8,6 +8,7 @@ import { openStorage, loadSession, saveSession, listStories, loadStory } from '.
 import { snapshot } from './session.js';
 import { Generation, offlineContinuation } from './generation.js';
 import { streamStory } from './live-ai.js';
+import { planContinuation, joinContinuation } from './cursor.js';
 
 const $ = id => document.getElementById(id);
 let editor, generation, db, working = null, proposal = null;
@@ -187,6 +188,7 @@ function renderProposal() {
     const branch = editor.workspace.branches.find(b => b.id === proposal.branchId);
     $('proposal-origin').textContent = `From ${branch?.name || 'another project'}${proposal.branchId !== editor.project.branchId ? ' — switch to that branch to add it' : ''}`;
     if (proposal.ai) $('proposal-origin').textContent += ` · ${proposal.ai.model} · ${proposal.ai.mode} · ${proposal.status}${proposal.ai.baseRevisionId !== editor.project.revision ? ' — draft changed; generate again before applying' : ''}`;
+    if (proposal.ai?.cursor) $('proposal-origin').textContent += ` · source cursor ${proposal.ai.cursor.wordIndex}/${proposal.ai.cursor.wordCount}`;
   }
 }
 function download(content, name, type) {
@@ -305,18 +307,28 @@ $('ai-generate').onclick = async () => {
   if (proposal?.text.trim() && !['complete', 'applied'].includes(proposal.status) && !confirm('Replace the previous proposal? Export its text first if you need a separate copy.')) return;
   let operation;
   try {
-    const context = memory.prepare();
-    if (context.status !== 'ready') throw new Error('The memory context is blocked. Increase its budget or resolve locked facts before generation.');
-    operation = generation.begin(context);
     const mode = $('ai-mode').value, paragraphId = mode === 'rewrite' ? $('ai-passage').value : null;
     const passage = editor.project.paragraphs.find(p => p.id === paragraphId)?.text || '';
     const instructions = $('ai-instructions').value.trim();
+    const plan = mode === 'continue' ? planContinuation(editor.project, canvas.getPosition()) : null;
+    const draft = (plan?.paragraphs || editor.project.paragraphs).map(p => p.text).join('\n\n');
+    if (draft.length > 40000) throw new Error('This request is too large: choose an earlier cursor or use a draft of up to 40,000 characters.');
+    if (!(draft.trim() || instructions) || (mode === 'rewrite' && (!passage.trim() || !instructions))) throw new Error('Provide an opening or premise. At the beginning, add your premise in Directions and references. For a rewrite, select a non-empty passage and describe your changes.');
+    const previous = proposal?.ai?.cursor;
+    const retryCursor = plan?.atEnd && previous?.joinParagraphId && previous.joinParagraphId === plan.paragraphs.at(-1)?.id &&
+      proposal.projectId === editor.project.id && proposal.branchId === editor.project.branchId && proposal.ai.baseRevisionId === editor.project.revision ? previous : null;
+    const cursor = retryCursor || plan?.cursor;
+    if (plan && !plan.atEnd) canvas.prepare();
+    const context = memory.prepare();
+    if (context.status !== 'ready') throw new Error('The memory context is blocked. Increase its budget or resolve locked facts before generation.');
+    operation = generation.begin(context);
     const body = { mode, draft: operation.draft.paragraphs.map(p => p.text).join('\n\n'), context: context.prompt, instructions, passage };
     if (body.draft.length > 40000 || body.context.length > 20000) throw new Error('This request is too large: use a draft of up to 40,000 characters and a smaller memory context budget.');
     if (!(body.draft.trim() || instructions) || (mode === 'rewrite' && (!passage.trim() || !instructions))) throw new Error('Provide an opening or premise. For a rewrite, select a non-empty passage and describe your changes.');
     proposal = { id: operation.id, projectId: operation.projectId, branchId: operation.branchId, text: '', status: 'running', context, ai: { mode, paragraphId, baseRevisionId: operation.revision, model: aiConnection.model, instructions } };
+    if (cursor) proposal.ai.cursor = cursor;
     aiAbort = new AbortController(); running = true; clearError(); renderProposal(); changed();
-    $('run-status').textContent = 'OpenAI is writing. Your saved prose is unchanged.';
+    $('run-status').textContent = plan && !plan.atEnd ? 'OpenAI is writing from the cursor on a new branch. The original ending is preserved.' : 'OpenAI is writing. Your saved prose is unchanged.';
     if (!await persist()) throw new Error('Save the current draft successfully before sending it to OpenAI.');
     let chunks = 0;
     for await (const event of streamStory(body, code, aiAbort.signal)) {
@@ -338,8 +350,12 @@ $('ai-generate').onclick = async () => {
 $('ai-apply').onclick = () => {
   if ($('ai-apply').disabled) return;
   try {
-    const text = proposal.text, target = proposal.ai.paragraphId;
-    if (proposal.ai.mode === 'continue' && !(editor.project.paragraphs.length === 1 && !editor.project.paragraphs[0].text.trim())) editor.append('');
+    const join = proposal.ai.cursor?.joinParagraphId, target = join || proposal.ai.paragraphId;
+    if (join && editor.project.paragraphs.at(-1)?.id !== join) throw new Error('The cursor passage changed. Generate a fresh continuation.');
+    const prefix = join ? editor.project.paragraphs.at(-1).text : '';
+    const text = join ? joinContinuation(prefix, proposal.text) : proposal.text;
+    if (text.length > 20000) throw new Error('The joined passage exceeds 20,000 characters. Export the proposal text or continue from a paragraph boundary.');
+    if (proposal.ai.mode === 'continue' && !join && !(editor.project.paragraphs.length === 1 && !editor.project.paragraphs[0].text.trim())) editor.append('');
     const paragraph = target ? editor.project.paragraphs.find(p => p.id === target) : editor.project.paragraphs.at(-1);
     if (!paragraph) throw new Error('The selected passage is no longer available. Generate again.');
     proposal.status = 'applied'; beginEdit(paragraph); working.text = text; render(); changed(); focusEdit();
@@ -375,7 +391,8 @@ async function openEditor(hasLock) {
   memory = createMemoryUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
   review = createReviewUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onStateChange: changed, persist, onError: showError, download });
   canvas = createCanvas({ getEditor: () => editor, canWrite: () => writable && !working && !running,
-    onMutation: () => { render(); changed(); }, onBeginWriting: () => beginEdit(editor.project.paragraphs.at(-1)), onError: showError });
+    onMutation: () => { render(); changed(); }, onBeginWriting: () => beginEdit(editor.project.paragraphs.at(-1)),
+    onBeginAI: () => { $('ai-mode').value = 'continue'; $('ai-writing').open = true; updateControls(); $('ai-instructions').focus(); }, onError: showError });
   render();
   createNavigation();
   checkAIConnection();
