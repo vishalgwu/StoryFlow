@@ -14,6 +14,10 @@ The visual canvas selection path has a native readonly source-textarea alternati
 
 `tests/browser/steering.spec.js` audits the expanded panel with an anchor at 320px using axe WCAG 2 A/AA and 2.1 A/AA rules, and checks document reflow. It also covers direct canvas selection, native source selection, branch/reload persistence and guarded generation. A mobile screenshot is attached to the report. Manual assistive-technology checks remain open.
 
+## AI run history (v0.11.0)
+
+History offers labeled native branch/run selectors, textual status/usage/cost/timing summaries, and keyboard-scrollable output/provenance regions. Unknown usage and cost are written explicitly, and the known subtotal lists how many runs are excluded. `tests/browser/ai-history.spec.js` checks expanded output/provenance at 320px with axe and document reflow, with a report screenshot. Existing manual follow-up requirements still apply.
+
 ## Manual release follow-up
 
 These checks have **not** been performed with a human screen-reader user or across all browser/assistive technology combinations. Before a broader product release, verify NVDA with Chrome/Firefox and VoiceOver with Safari; status announcement frequency during streamed output/review; reading order and keyboard discovery with realistic long projects; browser zoom to 200% and 400%; OS high contrast; and speech input. Perform a writer usability study and document any barriers. Automated checks and fixture coverage do not substitute for these checks. Current verified runtime targets are Chrome on Windows and Chromium in Linux CI.

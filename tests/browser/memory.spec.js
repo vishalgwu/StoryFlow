@@ -30,7 +30,7 @@ test('propose, inspect evidence, approve, retrieve and capture a fact for an off
   await expect(page.getByRole('textbox', { name: 'PASSAGE 2', exact: true })).toHaveValue(/The traveler paused/);
   await page.getByRole('button', { name: 'Inspect sample context', exact: true }).click();
   await expect(page.locator('#memory-context-status')).toContainText('1 approved facts');
-  const workspace = await exported(page); expect(workspace.schemaVersion).toBe(5);
+  const workspace = await exported(page); expect(workspace.schemaVersion).toBe(6);
   expect(workspace.revisions.at(-1).generation.context.included[0].claim).toBe(quote);
   await page.reload(); await saved(page); await expect(card(page)).toContainText('accepted');
 });

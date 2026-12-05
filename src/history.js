@@ -1,3 +1,4 @@
+import { MAX_AI_RUNS, validateAIRun } from './ai-history.js';
 import { defaultSteering, validateSteering, remapSteering } from './steering.js';
 import { createProject, validateProject, MAX_BYTES } from './domain.js';
 import { cursorPrefix } from './cursor.js';
@@ -58,8 +59,12 @@ export function validateWorkspace(value) {
         !Array.isArray(value.revisions) || !value.revisions.every(r => shape(r, ['id', 'branchId', 'parentId', 'title', 'paragraphVersionIds', 'createdAt', 'summary', 'source', 'restoredFrom', 'generation']))) bad('unsupported legacy steering workspace.');
     value = { ...copy(value), schemaVersion: 5, branches: value.branches.map(b => ({ ...copy(b), steering: defaultSteering() })), revisions: value.revisions.map(r => ({ ...copy(r), steering: defaultSteering() })) };
   }
-  if (!shape(value, ['schemaVersion', 'id', 'activeBranchId', 'branches', 'revisions', 'paragraphVersions', 'memoryFacts', 'reviewRuns', 'reviewExceptions']) ||
-      value.schemaVersion !== 5 || !identifier(value.id) || !identifier(value.activeBranchId)) bad('unsupported workspace format.');
+  if (value?.schemaVersion === 5) {
+    if (!shape(value, ['schemaVersion', 'id', 'activeBranchId', 'branches', 'revisions', 'paragraphVersions', 'memoryFacts', 'reviewRuns', 'reviewExceptions'])) bad('unsupported legacy AI workspace.');
+    value = { ...copy(value), schemaVersion: 6, aiRuns: [] };
+  }
+  if (!shape(value, ['schemaVersion', 'id', 'activeBranchId', 'branches', 'revisions', 'paragraphVersions', 'memoryFacts', 'reviewRuns', 'reviewExceptions', 'aiRuns']) ||
+      value.schemaVersion !== 6 || !identifier(value.id) || !identifier(value.activeBranchId)) bad('unsupported workspace format.');
   if (bytes(value) > MAX_WORKSPACE_BYTES) bad('history exceeds 20 MB. Export this project and start a new one.');
   const branches = index(value.branches, 50), revisions = index(value.revisions, 5000);
   if (!Array.isArray(value.paragraphVersions) || value.paragraphVersions.length > 20000) bad('too many passage versions.');
@@ -112,7 +117,7 @@ export function validateWorkspace(value) {
       const g = r.generation;
       if (!shape(g, ['operationId', 'provider', 'model', 'settings', 'steering', 'context']) || !identifier(g.operationId) ||
           g.provider !== 'offline-template' || g.model !== null || g.steering !== null || !shape(g.settings, [])) bad('invalid generation provenance.');
-    } else if (r.generation !== null) bad('unexpected generation provenance.');
+    } else if (r.generation !== null && !(r.source === 'manual' && shape(r.generation, ['provider', 'runId']) && r.generation.provider === 'openai' && identifier(r.generation.runId))) bad('unexpected generation provenance.');
   }
   if (revisionRoots !== 1) bad('expected one initial revision.');
   // Check all parent chains once, without recursive traversal or a call-stack limit.
@@ -163,13 +168,23 @@ export function validateWorkspace(value) {
     if (record.steering.anchors.some(a => !sourceInAncestry(headId, a.versionId))) bad('anchor source is outside branch ancestry.');
     if (record.headRevisionId && record.steering.anchors.some(a => a.status === 'active' && !revisions.get(headId).paragraphVersionIds.includes(a.versionId))) bad('active anchor is outside the current draft.');
   }
+  if (!Array.isArray(value.aiRuns) || value.aiRuns.length > MAX_AI_RUNS || new Set(value.aiRuns.map(r => r.id)).size !== value.aiRuns.length) bad('too many or duplicate AI runs. Export a backup and start a new project.');
+  for (const run of value.aiRuns) {
+    validateAIRun(run, value);
+    if (!lineage(value, branches.get(run.branchId).headRevisionId).some(r => r.id === run.baseRevisionId)) bad('AI run base is outside branch ancestry.');
+    if (run.steering.anchors.some(a => !sourceInAncestry(run.baseRevisionId, a.versionId))) bad('AI steering source is outside run ancestry.');
+    for (const id of run.acceptedRevisionIds) if (!lineage(value, id).some(r => r.id === run.baseRevisionId)) bad('AI acceptance is outside run ancestry.');
+  }
+  const reserved = value.aiRuns.filter(r => r.status === 'running').reduce((sum, r) => sum + Math.max(0, 130000 - bytes({ output: r.output, configuration: r.configuration, receipt: r.receipt, error: r.error })), 0);
+  if (reserved && bytes(value) + reserved > MAX_WORKSPACE_BYTES) bad('AI history needs room for pending output. Export a backup and start a new project.');
+  for (const revision of revisions.values()) if (revision.generation?.provider === 'openai' && !value.aiRuns.some(r => r.id === revision.generation.runId && r.acceptedRevisionIds.includes(revision.id))) bad('missing AI run provenance.');
   validateMemory(value);
   validateReviews(value);
-  for (const revision of revisions.values()) if (revision.generation) validateContext(revision.generation.context, value, revision.branchId);
+  for (const revision of revisions.values()) if (revision.generation?.provider === 'offline-template') validateContext(revision.generation.context, value, revision.branchId);
   return copy(value);
 }
 
-function addRevision(workspace, content, summary, source, restoredFrom = null, versionIds = null, operationId = null, context = null, steering = null) {
+function addRevision(workspace, content, summary, source, restoredFrom = null, versionIds = null, operationId = null, context = null, steering = null, runId = null) {
   const branch = workspace.branches.find(b => b.id === workspace.activeBranchId);
   const prior = workspace.revisions.find(r => r.id === branch.headRevisionId);
   if (!versionIds) {
@@ -189,6 +204,11 @@ function addRevision(workspace, content, summary, source, restoredFrom = null, v
   if (workspace.schemaVersion >= 5) {
     revision.steering = copy(steering || branch.steering);
     branch.steering = remapSteering(branch.steering, workspace.paragraphVersions, versionIds);
+  }
+  if (runId !== null) {
+    const run = workspace.aiRuns.find(r => r.id === runId);
+    if (!run || run.status !== 'ready' || run.branchId !== branch.id || source !== 'manual' || JSON.stringify(revision.steering) !== JSON.stringify(run.steering)) bad('AI proposal cannot be accepted on this branch.');
+    revision.generation = { provider: 'openai', runId }; run.acceptedRevisionIds.push(revision.id);
   }
   workspace.revisions.push(revision); branch.headRevisionId = revision.id;
   return revision.id;
@@ -237,14 +257,14 @@ export class BranchEditor {
     this.#workspace = validated;
     this.#importBackup = null; if (affectsGeneration) this.epoch++;
   }
-  edit(title, paragraphs, source = 'manual', operationId = null, context = null, steering = null) {
+  edit(title, paragraphs, source = 'manual', operationId = null, context = null, steering = null, runId = null) {
     const project = this.project;
     const content = validateProject({ ...project, revision: 0, title, paragraphs });
     if (title === project.title && JSON.stringify(paragraphs) === JSON.stringify(project.paragraphs)) return;
     this.#transact(next => {
       const b = next.branches.find(b => b.id === next.activeBranchId);
       b.undo.push(b.headRevisionId); b.undo = b.undo.slice(-50); b.redo = [];
-      addRevision(next, content, source === 'offline' ? 'Offline sample continuation' : 'Edited draft', source, null, null, operationId, context, steering);
+      addRevision(next, content, source === 'offline' ? 'Offline sample continuation' : 'Edited draft', source, null, null, operationId, context, steering, runId);
     });
   }
   append(text, source = 'manual', operationId = null, context = null) { this.edit(this.project.title, [...this.project.paragraphs, { id: uuid(), text }], source, operationId, context); }
@@ -310,6 +330,28 @@ export class BranchEditor {
       const b = next.branches.find(b => b.id === branchId);
       if (!b || b.archived) bad('open a non-archived branch.'); next.activeBranchId = branchId;
     });
+  }
+  addAIRun(run) {
+    this.#transact(next => {
+      if (next.aiRuns.length >= MAX_AI_RUNS) bad('AI run history is full. Export a backup and start a new project.');
+      next.aiRuns.push(validateAIRun(run, next));
+    }, false);
+  }
+  updateAIRun(runId, patch) {
+    if (Object.keys(patch).some(k => !['status', 'endedAt', 'configuration', 'output', 'error', 'receipt', 'elapsedMs', 'firstTextMs'].includes(k))) bad('AI request snapshots cannot be changed.');
+    this.#transact(next => {
+      const run = next.aiRuns.find(r => r.id === runId);
+      if (!run || run.status !== 'running' || (Object.hasOwn(patch, 'configuration') && run.configuration !== null) || (Object.hasOwn(patch, 'receipt') && run.receipt !== null)) bad('AI run is already final or unavailable.');
+      Object.assign(run, copy(patch));
+    }, false);
+  }
+  recoverAIRuns() {
+    const interrupt = workspace => {
+      for (const run of workspace.aiRuns) if (run.status === 'running') { run.status = 'interrupted'; run.endedAt = new Date(Math.max(Date.now(), Date.parse(run.startedAt))).toISOString(); }
+      return validateWorkspace(workspace);
+    };
+    this.#workspace = interrupt(this.workspace);
+    if (this.#importBackup) this.#importBackup.workspace = interrupt(copy(this.#importBackup.workspace));
   }
   setSteering(settings) { this.#transact(next => { next.branches.find(b => b.id === next.activeBranchId).steering = validateSteering(settings, next.paragraphVersions); }, false); }
   rename(name) { this.#transact(next => { next.branches.find(b => b.id === next.activeBranchId).name = name.trim(); }); }

@@ -93,9 +93,9 @@ test('reload interrupts active runs without resuming them and exports retain rev
   const editor = story(), id = editor.startReview({}, 1000); editor.advanceReview(id, 1001);
   const restored = restoreSession(snapshot(editor)).editor; assert.equal(restored.workspace.reviewRuns[0].status, 'interrupted');
   assert.deepEqual(parseWorkspace(JSON.stringify(restored.workspace)), restored.workspace);
-  const old = story().workspace; old.schemaVersion = 3; delete old.reviewRuns; delete old.reviewExceptions;
+  const old = story().workspace; old.schemaVersion = 3; delete old.aiRuns; delete old.reviewRuns; delete old.reviewExceptions;
   old.branches.forEach(b => delete b.steering); old.revisions.forEach(r => delete r.steering);
-  const migrated = parseWorkspace(JSON.stringify(old)); assert.equal(migrated.schemaVersion, 5); assert.equal(migrated.memoryFacts.length, old.memoryFacts.length);
+  const migrated = parseWorkspace(JSON.stringify(old)); assert.equal(migrated.schemaVersion, 6); assert.equal(migrated.memoryFacts.length, old.memoryFacts.length);
 });
 test('malformed citations, patch preconditions, usage, and hidden rewrites are rejected', () => {
   const editor = story(), run = finish(editor), finding = run.findings[0];

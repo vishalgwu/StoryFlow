@@ -33,7 +33,7 @@ export function createExplorer({ getEditor, canMutate, onMutation, onError }) {
     const workspace = getEditor().workspace, id = $('revision-select').value;
     const revision = workspace.revisions.find(r => r.id === id); if (!revision) return;
     const content = revisionContent(workspace, id);
-    $('revision-info').textContent = `${revision.summary} · ${revision.source} · ${new Date(revision.createdAt).toLocaleString()} · ${revision.id.slice(0, 8)}${revision.restoredFrom ? ` · recovered from ${revision.restoredFrom.slice(0, 8)}` : ''}${revision.generation ? ` · ${revision.generation.provider} · no model or steering settings · run ${revision.generation.operationId.slice(0, 8)}` : ''}`;
+    $('revision-info').textContent = `${revision.summary} · ${revision.source} · ${new Date(revision.createdAt).toLocaleString()} · ${revision.id.slice(0, 8)}${revision.restoredFrom ? ` · recovered from ${revision.restoredFrom.slice(0, 8)}` : ''}${revision.generation ? ` · ${revision.generation.provider} · run ${(revision.generation.runId || revision.generation.operationId).slice(0, 8)}` : ''}`;
     $('revision-preview').textContent = [content.title, ...content.paragraphs.map(p => p.text)].join('\n\n');
     let inspector = $('revision-steering');
     if (!inspector) { inspector = element('details'); inspector.id = 'revision-steering'; inspector.append(element('summary', 'Saved revision steering'), element('pre')); $('revision-preview').after(inspector); }

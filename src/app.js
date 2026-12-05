@@ -1,3 +1,5 @@
+import { newAIRun, MAX_AI_RUNS } from './ai-history.js';
+import { createAIHistoryUI } from './ai-historyui.js';
 import { createSteeringUI } from './steeringui.js';
 import { captureSteering, wireSteering, steeringGuidance } from './steering.js';
 import { BranchEditor, createWorkspace, parseWorkspace, MAX_WORKSPACE_BYTES } from './history.js';
@@ -21,6 +23,7 @@ let memory;
 let review;
 let canvas;
 let steering;
+let aiHistory;
 let switchingStory = false;
 let aiConnection = null, aiAbort = null;
 let shownAIProposal = null;
@@ -131,7 +134,7 @@ function applyEdit() {
   if (!working) return true;
   try {
     const id = working.paragraphId;
-    editor.edit(editor.project.title, editor.project.paragraphs.map(p => p.id === id ? { ...p, text: working.text } : p), 'manual', null, null, working.steering || null);
+    editor.edit(editor.project.title, editor.project.paragraphs.map(p => p.id === id ? { ...p, text: working.text } : p), 'manual', null, null, working.steering || null, working.runId || null);
     working = null; render(); changed();
     document.querySelector(`[data-edit-id="${CSS.escape(id)}"]`)?.focus();
     return true;
@@ -178,7 +181,7 @@ function render() {
     const option = document.createElement('option'); option.value = p.id; option.textContent = `Passage ${index + 1}`; return option;
   }));
   if (editor.project.paragraphs.some(p => p.id === selected)) $('ai-passage').value = selected;
-  renderProposal(); updateControls(); explorer?.render(); memory?.render(); review?.render(); canvas?.render(); steering?.render();
+  renderProposal(); updateControls(); explorer?.render(); memory?.render(); review?.render(); canvas?.render(); steering?.render(); aiHistory?.render();
 }
 function renderProposal() {
   const output = proposal?.ai ? $('ai-output') : $('sample-output');
@@ -221,7 +224,7 @@ $('export').onclick = () => {
     // Preserve the full tree; a visible working edit becomes an export-only revision.
     const exported = new BranchEditor(editor.workspace);
     if (working) {
-      try { exported.edit(editor.project.title, editor.project.paragraphs.map(p => p.id === working.paragraphId ? { ...p, text: working.text } : p), 'manual', null, null, working.steering || null); }
+      try { exported.edit(editor.project.title, editor.project.paragraphs.map(p => p.id === working.paragraphId ? { ...p, text: working.text } : p), 'manual', null, null, working.steering || null, working.runId || null); }
       catch (error) {
         download(JSON.stringify(editor.workspace), 'storyflow-project.json', 'application/json');
         showError(new Error(`Committed history was exported without the unapplied edit: ${error.message} Use Export edit text to keep those new words separately.`)); return;
@@ -311,8 +314,9 @@ $('ai-generate').onclick = async () => {
   const code = $('ai-access').value;
   if (code.length < 24 || code.startsWith('sk-')) { showError(new Error('Enter the private studio access code, not your OpenAI API key. The API key belongs only in Vercel or .env.local.')); return; }
   if (proposal?.text.trim() && !['complete', 'applied'].includes(proposal.status) && !confirm('Replace the previous proposal? Export its text first if you need a separate copy.')) return;
-  let operation;
+  let operation, durableRunId = null, startedAt = performance.now(), firstTextMs = null, finalError = null;
   try {
+    if (editor.workspace.aiRuns.length >= MAX_AI_RUNS) throw new Error('AI run history is full. Export a backup and start a new project.');
     const mode = $('ai-mode').value, paragraphId = mode === 'rewrite' ? $('ai-passage').value : null;
     const passage = editor.project.paragraphs.find(p => p.id === paragraphId)?.text || '';
     const instructions = $('ai-instructions').value.trim();
@@ -341,14 +345,25 @@ $('ai-generate').onclick = async () => {
     if (!(body.draft.trim() || instructions) || (mode === 'rewrite' && (!passage.trim() || !instructions))) throw new Error('Provide an opening or premise. For a rewrite, select a non-empty passage and describe your changes.');
     proposal = { id: operation.id, projectId: operation.projectId, branchId: operation.branchId, text: '', status: 'running', context, ai: { mode, paragraphId, baseRevisionId: operation.revision, model: aiConnection.model, instructions, steering: capturedSteering } };
     if (cursor) proposal.ai.cursor = cursor;
+    editor.addAIRun(newAIRun({ id: operation.id, branchId: operation.branchId, baseRevisionId: operation.revision, model: aiConnection.model, request: body, steering: capturedSteering, context, cursor: cursor || null, paragraphId }));
+    durableRunId = operation.id;
     aiAbort = new AbortController(); running = true; clearError(); renderProposal(); changed();
     $('run-status').textContent = plan && !plan.atEnd ? 'OpenAI is writing from the cursor on a new branch. The original ending is preserved.' : 'OpenAI is writing. Your saved prose is unchanged.';
     if (!await persist()) throw new Error('Save the current draft successfully before sending it to OpenAI.');
     let chunks = 0;
     for await (const event of streamStory(body, code, aiAbort.signal)) {
       if (operation.status !== 'running') break;
-      if (event.type === 'start') proposal.ai.model = event.model;
-      else { operation.text += event.text; proposal.text = operation.text; renderProposal(); if (++chunks % 8 === 0) { changed(); await persist(); } }
+      if (event.type === 'start') {
+        proposal.ai.model = event.model;
+        if (event.configuration) editor.updateAIRun(durableRunId, { configuration: event.configuration });
+        changed(); await persist();
+      } else if (event.type === 'receipt') {
+        editor.updateAIRun(durableRunId, { receipt: event.receipt, output: proposal.text, firstTextMs }); aiHistory.render(); changed(); await persist();
+      } else {
+        if (firstTextMs === null) firstTextMs = Math.round(performance.now() - startedAt);
+        operation.text += event.text; proposal.text = operation.text; renderProposal();
+        if (++chunks % 8 === 0) { editor.updateAIRun(durableRunId, { output: proposal.text, firstTextMs }); changed(); await persist(); }
+      }
     }
     const p = editor.project;
     const same = operation.status === 'running' && p.id === operation.projectId && p.branchId === operation.branchId && p.revision === operation.revision && editor.epoch === operation.epoch;
@@ -356,10 +371,17 @@ $('ai-generate').onclick = async () => {
     operation.status = proposal.status;
     $('run-status').textContent = same ? 'AI proposal ready. Choose Review AI text in editor, then Save changes to accept it.' : 'Draft changed or generation stopped. Output is kept separately and was not applied.';
   } catch (error) {
+    finalError = error.name === 'AbortError' ? 'Request stopped. Final provider usage may be unavailable.' : error.message.slice(0, 1000);
     if (proposal?.ai && operation && proposal.id === operation.id) { proposal.status = aiAbort?.signal.aborted ? 'canceled' : 'failed'; operation.status = proposal.status; }
     if (error.name !== 'AbortError') showError(error);
     $('run-status').textContent = 'AI output was not applied. Partial text, if any, is kept separately.';
-  } finally { running = false; aiAbort = null; renderProposal(); changed(); await persist(); }
+  } finally {
+    if (durableRunId) {
+      try { editor.updateAIRun(durableRunId, { status: proposal.status, output: proposal.text, error: finalError, endedAt: new Date().toISOString(), elapsedMs: Math.round(performance.now() - startedAt), firstTextMs }); }
+      catch (error) { showError(error); }
+    }
+    running = false; aiAbort = null; renderProposal(); aiHistory?.render(); changed(); await persist();
+  }
 };
 $('ai-apply').onclick = () => {
   if ($('ai-apply').disabled) return;
@@ -372,7 +394,7 @@ $('ai-apply').onclick = () => {
     if (proposal.ai.mode === 'continue' && !join && !(editor.project.paragraphs.length === 1 && !editor.project.paragraphs[0].text.trim())) editor.append('');
     const paragraph = target ? editor.project.paragraphs.find(p => p.id === target) : editor.project.paragraphs.at(-1);
     if (!paragraph) throw new Error('The selected passage is no longer available. Generate again.');
-    proposal.status = 'applied'; beginEdit(paragraph); working.text = text; if (proposal.ai.steering) working.steering = structuredClone(proposal.ai.steering); render(); changed(); focusEdit();
+    proposal.status = 'applied'; beginEdit(paragraph); working.text = text; if (proposal.ai.steering) working.steering = structuredClone(proposal.ai.steering); if (editor.workspace.aiRuns.some(r => r.id === proposal.id)) working.runId = proposal.id; render(); changed(); focusEdit();
     $('run-status').textContent = 'Review and edit the AI text. Save changes accepts it; Cancel edit keeps the saved passage unchanged.';
   } catch (error) { showError(error); }
 };
@@ -404,6 +426,7 @@ async function openEditor(hasLock) {
     onMutation: () => { render(); changed(); $('run-status').textContent = running ? 'Path changed. Running output remains owned by its original branch.' : 'Branch history updated.'; }, onError: showError });
   memory = createMemoryUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
   review = createReviewUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onStateChange: changed, persist, onError: showError, download });
+  aiHistory = createAIHistoryUI({ getEditor: () => editor, download });
   steering = createSteeringUI({ getEditor: () => editor, canMutate: () => writable && !working && !switchingStory, onMutation: () => { render(); changed(); }, onError: showError });
   canvas = createCanvas({ getEditor: () => editor, canWrite: () => writable && !working && !running,
     onMutation: () => { render(); changed(); }, onBeginWriting: () => beginEdit(editor.project.paragraphs.at(-1)),

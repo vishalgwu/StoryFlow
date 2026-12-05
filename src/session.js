@@ -9,6 +9,10 @@ export function validateSession(value) {
     if (Object.keys(value).length !== 5 || Object.keys(value).some(k => !['formatVersion', 'workspace', 'importBackup', 'working', 'proposal'].includes(k))) throw new Error('Unsupported recovery record.');
     if (value.importBackup === undefined) throw new Error('Invalid import recovery.');
     const editor = new BranchEditor(value.workspace, value.importBackup);
+    if (value.working?.runId) {
+      const run = editor.workspace.aiRuns.find(r => r.id === value.working.runId);
+      if (!run || run.status !== 'ready' || run.branchId !== editor.branch.id || JSON.stringify(run.steering) !== JSON.stringify(value.working.steering)) throw new Error('Invalid AI acceptance recovery.');
+    }
     validateSession({ formatVersion: 1, project: { ...editor.project, revision: 0 }, undo: [], redo: [], working: value.working, proposal: value.proposal });
     return structuredClone(value);
   }
@@ -23,10 +27,11 @@ export function validateSession(value) {
   }
   if (new TextEncoder().encode(JSON.stringify([value.undo, value.redo])).length > MAX_HISTORY_BYTES) throw new Error('Recovery history exceeds its storage budget.');
   const working = value.working;
-  if (working !== null && (!working || Object.keys(working).some(k => !['paragraphId', 'text', 'steering'].includes(k)) ||
+  if (working !== null && (!working || Object.keys(working).some(k => !['paragraphId', 'text', 'steering', 'runId'].includes(k)) ||
       !project.paragraphs.some(p => p.id === working.paragraphId) || typeof working.text !== 'string' || working.text.length > 20_000)) {
     throw new Error('Invalid paragraph recovery draft.');
   }
+  if (working?.runId !== undefined && (typeof working.runId !== 'string' || !working.runId || working.runId.length > 100)) throw new Error('Invalid AI acceptance recovery.');
   if (working?.steering !== undefined) validateSteering(working.steering);
   const proposal = value.proposal;
   if (proposal !== null && (!proposal || Object.keys(proposal).some(k => !['id', 'projectId', 'branchId', 'text', 'status', 'context', 'ai'].includes(k)) ||
@@ -64,7 +69,7 @@ export function restoreSession(record) {
   if (record?.formatVersion === 2) {
     const session = validateSession(record), proposal = session.proposal;
     if (proposal?.status === 'running') proposal.status = 'interrupted';
-    const editor = new BranchEditor(session.workspace, session.importBackup); editor.recoverReviews();
+    const editor = new BranchEditor(session.workspace, session.importBackup); editor.recoverReviews(); editor.recoverAIRuns();
     return { editor, working: session.working, proposal };
   }
   // Migrate the original plain project record without changing portable exports.

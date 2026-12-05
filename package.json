@@ -1,6 +1,6 @@
 {
   "name": "storyflow",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,9 +8,9 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test tests/domain.test.mjs tests/session.test.mjs tests/history.test.mjs tests/memory.test.mjs tests/review.test.mjs tests/cursor.test.mjs tests/steering.test.mjs tests/deployment.test.mjs tests/ai.test.mjs",
+    "test": "node --test tests/domain.test.mjs tests/session.test.mjs tests/history.test.mjs tests/memory.test.mjs tests/review.test.mjs tests/cursor.test.mjs tests/steering.test.mjs tests/ai-history.test.mjs tests/deployment.test.mjs tests/ai.test.mjs",
     "test:browser": "playwright test",
-    "check": "node --check api/story.js && node --check server/story-ai.js && node --check src/live-ai.js && node --check build.mjs && node --check deployment.mjs && node --check src/steering.js && node --check src/steeringui.js && node --check src/navigation.js && node --check src/cursor.js && node --check src/canvas.js && node --check src/app.js && node --check src/domain.js && node --check src/history.js && node --check src/memory.js && node --check src/memoryui.js && node --check src/review.js && node --check src/reviewui.js && node --check src/explorer.js && node --check src/session.js && node --check src/storage.js && node --check src/generation.js && node --check server.mjs && npm test && npm run evaluate",
+    "check": "node --check src/ai-history.js && node --check src/ai-historyui.js && node --check src/ai-prompt.js && node --check server/ai-usage.js && node --check api/story.js && node --check server/story-ai.js && node --check src/live-ai.js && node --check build.mjs && node --check deployment.mjs && node --check src/steering.js && node --check src/steeringui.js && node --check src/navigation.js && node --check src/cursor.js && node --check src/canvas.js && node --check src/app.js && node --check src/domain.js && node --check src/history.js && node --check src/memory.js && node --check src/memoryui.js && node --check src/review.js && node --check src/reviewui.js && node --check src/explorer.js && node --check src/session.js && node --check src/storage.js && node --check src/generation.js && node --check server.mjs && npm test && npm run evaluate",
     "evaluate": "node evaluation/run.mjs",
     "build": "node build.mjs"
   },

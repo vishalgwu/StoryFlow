@@ -6,7 +6,7 @@ A local-first writing studio for individual fiction writers: edit safely, explor
 
 ## Project status
 
-**Version: 0.10.0. Goal audit: December 5, 2026.**
+**Version: 0.11.0. Goal audit: December 5, 2026.**
 
 The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering controls are implemented; their comparison study is still missing, and memory and continuity review are conservative local baselines. There is no measured whole-project completion percentage.
 
@@ -26,12 +26,12 @@ Earlier releases described Phases 0–5 as complete **for their narrowed local-p
 | --- | --- | --- |
 | Editor and saved stories | Blank new stories; saved-story selector; title/passage editing; explicit save/cancel; IndexedDB autosave; recovery and undo/redo | Individual-story deletion; broader real-writer usability checks |
 | Story cursor | Movable ⊕ cursor; keyboard/pointer control; manual, demo and OpenAI continuation at an earlier word; safe prefix branches | Real-writer cursor/anchor usability checks |
-| Branches and history | Immutable revisions, named/archived branches, nested explorer, prose and saved-steering comparison, restore, versioned export/import | Richer permanent AI provenance |
+| Branches and history | Immutable revisions, named/archived branches, nested explorer, prose and saved-steering comparison, restore, versioned export/import | Broader human usability checks |
 | OpenAI writing | Continuation at the selected cursor; selected-passage rewriting; directions/references; prepared memory context; streaming proposals; approval before saving; cancellation and stale-output checks | Production setup and a genuine end-to-end model/account test; real-story quality evaluation |
 | Story memory | Pending/accepted/dismissed facts, quoted evidence, branch/time/character scope, stale-evidence handling, locks, inspectable context | Semantic retrieval, source-versioned summaries, and broader extraction/retrieval evaluation |
 | Continuity review | Bounded local workflow; cited explicit-possession and matching can/cannot conflicts; edited repairs, dismissal, intentional exceptions, undo | Wider conflict coverage and held-out evaluation; general narrative understanding is not implemented |
 | Visual steering | Exact text anchors, weights 1–5, pins, six tones, three pace choices, conservative edit remapping, branch settings, immutable request snapshots and revision comparison | Measured effects on real model output; prompt-box-versus-steering experiment |
-| Generation records and cost | Ownership IDs, model/directions/context in the current AI proposal, hard request limits, redacted errors | Durable per-run/revision provenance, prompt versions, actual usage/cost/timing, run-history export and service-wide controls |
+| Generation records and cost | Durable AI attempts with exact prompts/version, context, settings, output/errors and revision links; provider-reported tokens, server/browser timing, recorded-rate cost calculation, per-run/project export | Genuine account acceptance; invoice reconciliation, broader pricing coverage and service-wide spending controls |
 | Privacy and release evidence | Server-side API key, private studio code, safe text rendering, validated imports, local backups, automated checks | Story-deletion lifecycle, manual accessibility/browser checks, representative performance measurements, writer study and final demo materials |
 
 The ⊕ cursor selects **where to write**. It does not change a model's internal attention. The **Demo sample** action inserts generic local practice text; it is not a plot-aware AI engine and is separate from OpenAI writing.
@@ -180,12 +180,23 @@ Safe edits outside an anchor move it with its text. Edits through a reference, d
 
 These controls shape the prompt. They do not directly manipulate model attention, and no measured writing-quality improvement is claimed. The local **Demo sample** does not interpret steering settings. Restoring or undoing prose restores the target revision’s saved steering snapshot; settings-only changes do not create prose revisions.
 
+### Inspect AI history, tokens, cost and timing
+
+Open **Branches → AI run history** (the history panel is just below branches/revision comparison), or scroll to **AI run history**. Filter by all/current branches, select a run, inspect its output and complete provenance, or choose **Export selected AI run**. A full project export includes every saved run.
+
+- Each validated request is saved before it is sent. Records retain the provider, requested/configured/reported model, exact prompt and prompt version, directions, draft, selected passage, cursor, steering, prepared memory context, original output, errors, finish reason and accepted revision IDs. Replacing a proposal, editing accepted text, undoing or switching branches does not erase previous runs. The original model output stays separate from the writer’s accepted revision.
+- Input/output/total, cached-input, cache-write and reasoning counts come from the provider through the installed SDK. Cached input is part of input; reasoning is part of output. Missing fields show **unavailable**, not guessed counts. Server duration and first-text latency use a monotonic clock; browser elapsed/first-text timing is measured separately and includes local preparation, network and checkpoint delays.
+- **Calculated cost** uses actual reported token counts and the stored pricing model/rates/date, with cached-input discounts, separately priced 30-minute/12-hour cache writes when reported, and reasoning counted once. Standard short-context rates for `gpt-6.2-sol`, `gpt-6.2-astra` and `gpt-6.1-sol` were checked on December 5, 2026 against [OpenAI’s pricing table](https://developers.openai.com/api/docs/pricing). These estimates are not invoice charges and do not include account discounts, taxes or other services. Unknown models, missing billing inputs, cache writes without a complete 30-minute/12-hour split, long contexts or an unexpected service tier show unavailable cost. The app requests the default service tier explicitly. Existing records keep their original rates after code/pricing changes.
+- Failed or rejected output can still incur charges; its reported usage is retained when received. Stop, disconnect and reload can prevent a final receipt from reaching the browser. Those runs retain available checkpointed output and mark missing usage/cost unavailable. Totals show the known subtotal and counts of unavailable runs. Reload marks unfinished runs interrupted; it never silently resumes or accepts them.
+
+History is durable browser/project data, not a cloud billing ledger. Browser data can be cleared or lost, so export backups. History is capped at 500 runs and 20 MB per project, with space reserved for pending output; limits block a new request rather than silently deleting earlier evidence. The feature applies to new requests after this release. The offline demo has its existing fixture provenance and makes no paid model calls.
+
 ### Persistence and privacy
 
 - IndexedDB is scoped to the browser profile and origin. Localhost, production, preview URLs and custom domains have separate data. Browser storage can be cleared or evicted; it is not cloud backup.
 - A Web Lock permits one editing tab per origin. Other tabs can inspect/export and must reload after the owner closes to gain editing access. Browsers without Web Locks open read-only.
-- Portable project format is schema 5; schemas 1–4 migrate on import with neutral steering defaults. It preserves committed prose, branches, immutable history, memory evidence, review decisions and steering settings. Internal recovery format 2 also retains a working edit and the current proposal.
-- Accepted AI text is an ordinary writer-approved **manual revision**, with the request’s captured steering snapshot saved on that revision. Current proposal metadata is not permanent per-generation history, and portable project JSON does not include unaccepted AI proposals, model billing records or the studio code. Export proposal text separately when needed.
+- Portable project format is schema 6; schemas 1–5 migrate on import. Older projects retain their prose and settings; no historical AI runs or token counts are invented. It preserves committed prose, branches, immutable history, memory evidence, review decisions, steering settings and permanent AI run records. Internal recovery format 2 also retains a working edit and the current proposal.
+- Accepted AI text is a writer-approved **manual revision**, linked to its AI run and captured steering snapshot. New runs retain their original requests, prompts, settings, outputs and usage receipts independently of the replaceable proposal panel. Project JSON includes these records even if a proposal was never accepted; it excludes the studio code and API credentials. Older untracked proposals remain recoverable in the current session but cannot be backfilled into trustworthy historical usage records.
 - The app does not persist the studio code in its own storage. It remains in the current tab's input; browser password-manager behavior is separate. Only the server receives the code; it is not sent to OpenAI.
 - The server sends `store: false` to OpenAI. This requests no stored Responses object; it is not a promise of zero provider retention. Ordinary application errors omit API credentials and provider traces.
 - Story/model content is rendered as text, and imports are validated before replacement. No arbitrary provider endpoints, review shell tools or automatic publishing actions are exposed.
@@ -202,20 +213,21 @@ These controls shape the prompt. They do not directly manipulate model attention
 | Memory | 2,000 decision versions total; 500 current facts per branch |
 | Review history | 100 runs; 200 intentional exceptions |
 | AI request text | Draft 40,000 characters; context 20,000; directions 2,000; selected passage 20,000 |
+| AI run history | 500 runs per project; the shared 20 MB project limit still applies; no silent pruning |
 | Steering | 12 anchors per branch; 300 characters per quote; integer weights 1–5 |
 | AI HTTP body / output | 256,000 request bytes; 20,000 output characters |
 | AI output budget / timeout | 2,000 tokens including reasoning; 45 seconds; no automatic retries |
 
 GPT-5/6 model IDs currently receive low reasoning effort. Model permissions, behavior and charges depend on the configured OpenAI account. Stopping a request does not undo charges for already processed tokens. The repetition guard rejects unchanged rewrites and continuations repeating substantial saved sentences; it is not a semantic quality guarantee.
 
-The shared studio code, one-active-request guard and ten-second cooldown protect the private-studio workflow. The guard is **per function instance**, not distributed rate limiting or an account-level spending cap. Configure OpenAI project spend controls; add stronger service-wide controls and per-user authorization before supporting a broader multi-user service. Actual token usage, cost and latency are not yet reported by the app.
+The shared studio code, one-active-request guard and ten-second cooldown protect the private-studio workflow. The guard is **per function instance**, not distributed rate limiting or an account-level spending cap. Configure OpenAI project spend controls; add stronger service-wide controls and per-user authorization before supporting a broader multi-user service. The app reports provider token counts and measured timing when available. Cost is calculated from recorded Standard list prices and is not an invoice amount; service-wide spending enforcement remains unimplemented.
 
 ## Verification and supported scope
 
 | Evidence | Current result | What it does not establish |
 | --- | --- | --- |
-| `npm run check` | Syntax/build-integrity checks, 84 Node tests and 30 evaluation fixtures | Real account permissions, model quality or whole-product completion |
-| Browser regression suite | 69 scenarios in the current local regression suite | Every browser/device or a human usability study |
+| `npm run check` | Syntax/build-integrity checks, 90 Node tests and 30 evaluation fixtures | Real account permissions, model quality or whole-product completion |
+| Browser regression suite | 75 scenarios in the current Chrome regression suite | Every browser/device or a human usability study |
 | Continuity development fixtures | 20 cases: 6 TP, 0 FP, 4 FN, 10 TN; precision 100%, recall 60%; emitted citations exact | General continuity accuracy; cases are synthetic and known during development |
 | Memory development fixtures | 10/10 expected inclusion decisions | Semantic ranking quality or retrieval performance on real fiction |
 | OpenAI transport/UI tests | Mock responses, including the real SDK decoding OpenAI Responses events | A successful billed request with the owner's key |
@@ -249,9 +261,8 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 | Priority | Work | Owner and completion evidence |
 | --- | --- | --- |
 | P0 | Correct Production configuration and complete real OpenAI acceptance | Owner sets secrets; owner/Codex verify continuation, rewrite, stop, recovery, ownership and relevance on a real request. Never share keys in chat |
-| P1 | Preserve permanent generation provenance | Codex: retain provider/model, directions, prompt version, context, actual settings, finish status and revision linkage in history/export without secrets |
 | P2 | Improve memory and continuity capability | Codex: measured semantic retrieval, source-versioned summaries and stale invalidation; expand review categories based on a labelled held-out set and preserve approval/abstention boundaries |
-| P2 | Finish privacy and operational controls | Codex: individual-story deletion with defined cleanup/recovery policy, provider-aware input budgeting, actual usage/cost/timing and appropriate service-wide limits |
+| P2 | Finish privacy and operational controls | Codex: individual-story deletion with defined cleanup/recovery policy, provider-aware input budgeting, invoice reconciliation and appropriate service-wide spending limits |
 | P3 | Complete the original Phase 5 experiment and release evidence | Codex prepares comparison mode/protocol/scripts; owner helps recruit consenting writers and provides feedback. Compare prompt box versus steering using matched budgets; report failures, uncertainty and real performance |
 | P3 | Finish manual usability/accessibility and release materials | Owner/testers plus Codex: screen readers, Safari/Firefox, browser zoom, realistic long projects, a short walkthrough and an annotated branch/memory/review example |
 
@@ -261,7 +272,7 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 | --- | --- |
 | 0 — independent scaffold | Foundation implemented |
 | 1 — editor integrity | Local editor/recovery gate implemented and tested |
-| 2 — visible branches | Immutable branch/prose-comparison gate implemented; saved-steering comparison implemented; richer AI run metadata remains open |
+| 2 — visible branches | Immutable branch/prose-comparison gate implemented; saved-steering comparison implemented; durable AI run metadata and revision linkage implemented |
 | 3 — evidence-backed memory | Local approval/evidence/scope baseline implemented; full semantic/summary capability and broader evaluation incomplete |
 | 4 — bounded review | Safe local reviewer baseline implemented; general narrative coverage not established |
 | 5 — experiments and release | **Incomplete against the original blueprint**: visual-steering comparison, writer study and broader release evidence remain |
@@ -269,7 +280,7 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 
 Cross-device sync, collaboration, per-user accounts, additional/local model providers, narrative-arc planning and cache optimisation are possible later choices. A vector database, multi-agent framework or queue is not required merely to complete the current single-writer workflow. No explicit KV-cache control or measured cache savings are claimed.
 
-Cursor integration and visual steering are implemented and covered by mocked transport tests. The next useful milestone is a verified real OpenAI writing slice, followed by permanent generation provenance and a measured steering comparison.
+Cursor integration and visual steering are implemented and covered by mocked transport tests. The next useful milestone is a verified real OpenAI writing slice, followed by a measured steering comparison and the remaining privacy/operational controls.
 
 ## License
 

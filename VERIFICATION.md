@@ -1,3 +1,23 @@
+# v0.11.0: permanent AI generation history, tokens, cost and timing
+
+Story under test: create and checkpoint a request → confirm server settings → consume actual-shaped SDK usage → retain receipt/output → review and link an accepted revision → replace/reload/export/import without losing earlier runs.
+
+| Boundary | Evidence |
+| --- | --- |
+| Durable state | Node/browser tests preserve immutable request/prompt snapshots, original output, acceptance links and pricing through later runs, editing, undo and portable round trips |
+| Client → API | Request records exist before POST; existing authentication, body limits, cancellation and stale-owner checks remain tested |
+| SDK → receipt | The real installed OpenAI adapter consumes mocked Responses frames with input/cache/output/reasoning counts; the handler emits a receipt with exact counters, single-count pricing and measured timing |
+| Receipts → UI | Validated metadata is displayed/exported; tests reject malformed counters, duplicate receipts, fake prices and credential fields |
+| Incomplete/failure paths | Stop and reload retain canceled/interrupted runs with unknown usage; a post-generation content rejection retains usage and original output without acceptance |
+| Ownership and capacity | Late results retain original branch scope; foreign links fail; the run limit refuses additions without pruning; 5,000-revision editor-limit regression remains covered |
+| Accessibility | Expanded history/output/provenance passes axe at 320px without document overflow; the full existing accessibility suite remains active |
+
+`npm run check`: **90 Node tests and 30 evaluation fixtures**. Full browser suite: **75 Chrome scenarios** against the 22-asset packaged app. No paid requests are made. The 30 earlier development fixtures retain their existing results and do not measure AI writing quality.
+
+Cost is a stored-rate calculation using reported usage, not a retrieved invoice amount. Provider account permissions, genuine inference, invoice reconciliation and performance on representative long stories remain separate acceptance work. Missing provider receipts cannot prove a stopped/failed run was free. Browser/project history is not cloud backup.
+
+---
+
 # v0.10.0: visual steering
 
 Story under test: select exact story text → save branch-specific anchors/style → capture an AI request → validate and map settings in the server prompt → stream a separate proposal → review/save → inspect the original settings in history/export.

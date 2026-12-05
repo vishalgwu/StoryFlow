@@ -1,3 +1,4 @@
+import { validateReceipt, validateConfiguration } from './ai-history.js';
 export async function* streamStory(body, accessCode, signal) {
   const response = await fetch('/api/story', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessCode}` }, body: JSON.stringify(body), signal });
   if (!response.ok) {
@@ -6,7 +7,7 @@ export async function* streamStory(body, accessCode, signal) {
   }
   if (!response.body) throw new Error('AI streaming is unavailable in this browser.');
   const reader = response.body.getReader(), decoder = new TextDecoder();
-  let buffer = '', completed = false, count = 0;
+  let buffer = '', completed = false, started = false, receipted = false, count = 0;
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -18,12 +19,13 @@ export async function* streamStory(body, accessCode, signal) {
         if (!line.trim()) continue;
         const event = JSON.parse(line);
         if (event.type === 'error') throw new Error(event.error || 'AI request failed.');
-        if (event.type === 'start' && typeof event.model === 'string' && event.model.length <= 120) yield event;
-        else if (event.type === 'text' && typeof event.text === 'string' && !completed) {
+        if (event.type === 'start' && typeof event.model === 'string' && event.model.length <= 120 && !completed && !started) { if (event.configuration !== undefined) validateConfiguration(event.configuration); started = true; yield event; }
+        else if (event.type === 'text' && typeof event.text === 'string' && started && !receipted && !completed) {
           count += event.text.length;
           if (count > 20000) throw new Error('AI output exceeds the passage limit.');
           yield event;
-        } else if (event.type === 'done' && count) completed = true;
+        } else if (event.type === 'receipt' && started && !receipted && !completed) { validateReceipt(event.receipt); receipted = true; yield event; }
+        else if (event.type === 'done' && count && !completed) completed = true;
         else throw new Error('AI returned an invalid stream.');
       }
       if (done) break;

@@ -108,17 +108,22 @@ test('client disconnect aborts the provider request', async () => {
 test('the actual SDK adapter consumes OpenAI Responses events and sends only server credentials', async () => {
   let wire;
   const frames = [
-    { type: 'response.created', response: { id: 'resp_test', created_at: 1700000000, model: 'test-model' } },
+    { type: 'response.created', response: { id: 'resp_test', created_at: 1700000000, model: DEFAULT_MODEL } },
     { type: 'response.output_item.added', output_index: 0, item: { type: 'message', id: 'msg_test' } },
     { type: 'response.output_text.delta', item_id: 'msg_test', output_index: 0, delta: 'He moved slowly toward the trees.' },
     { type: 'response.output_item.done', output_index: 0, item: { type: 'message', id: 'msg_test', content: [{ type: 'output_text', text: 'He moved slowly toward the trees.', annotations: [] }] } },
-    { type: 'response.completed', response: { usage: { input_tokens: 20, output_tokens: 10 } } }
+    { type: 'response.completed', response: { usage: { input_tokens: 20, output_tokens: 10, total_tokens: 30, input_tokens_details: { cached_tokens: 8, cache_write_tokens: 2, cache_write_tokens_details: { ttl_30m_tokens: 2, ttl_12h_tokens: 0 } }, output_tokens_details: { reasoning_tokens: 3 } } } }
   ];
   await serve({ env: { ...env, OPENAI_MODEL: DEFAULT_MODEL }, provider: options => createOpenAI({ ...options, fetch: async (url, init) => {
     wire = { url: String(url), headers: init.headers, body: JSON.parse(init.body) };
     return new Response(frames.map(frame => `data: ${JSON.stringify(frame)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } });
   } }) }, async url => {
     const result = await (await post(url)).text(); assert.match(result, /"type":"done"/);
+    const receipt = result.trim().split('\n').map(JSON.parse).find(e => e.type === 'receipt').receipt;
+    assert.equal(receipt.usage.inputTokens, 20); assert.equal(receipt.usage.cachedInputTokens, 8); assert.equal(receipt.usage.outputTokens, 10); assert.equal(receipt.usage.reasoningTokens, 3); assert.equal(receipt.usage.totalTokens, 30);
+    assert.equal(receipt.usage.cacheWriteTokens, 2); assert.equal(receipt.usage.cacheWrite30mTokens, 2);
+    assert.equal(receipt.cost.usd, (10 * 2 + 8 * .1 + 2 * 2.5 + 10 * 10) / 1e6); assert.ok(receipt.durationMs >= receipt.firstTextMs);
+    assert.equal(wire.body.service_tier, 'default');
     assert.equal(wire.url, 'https://api.openai.com/v1/responses');
     assert.equal(new Headers(wire.headers).get('authorization'), `Bearer ${env.OPENAI_API_KEY}`);
     assert.equal(wire.body.store, false); assert.equal(wire.body.max_output_tokens, 2000);

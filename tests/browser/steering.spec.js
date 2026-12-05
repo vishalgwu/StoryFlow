@@ -38,7 +38,7 @@ test('anchors, weights, pins, tone and pace persist separately on each branch', 
   await expect(page.locator('#steering-tone')).toHaveValue('tense'); await expect(page.locator('.anchor-card input[type=checkbox]')).toBeChecked();
   await page.reload(); await saved(page); await expect(page.locator('#steering-pace')).toHaveValue('slow');
   await page.locator('#branch-select').selectOption(child); await saved(page); await expect(page.locator('#steering-tone')).toHaveValue('warm');
-  const w = await exported(page); expect(w.schemaVersion).toBe(5); expect(w.branches.find(b => b.id === main).steering.anchors[0].weight).toBe(5);
+  const w = await exported(page); expect(w.schemaVersion).toBe(6); expect(w.branches.find(b => b.id === main).steering.anchors[0].weight).toBe(5);
 });
 test('selecting visual story words creates an exact source anchor without moving the cursor', async ({ page }) => {
   await setup(page);

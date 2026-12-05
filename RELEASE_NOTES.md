@@ -1,3 +1,15 @@
+# v0.11.0 — permanent AI history and usage reporting
+
+- Every new validated AI request is checkpointed before sending and retained independently of the current proposal. Exact prompt/version, provider/model, directions, draft/passage, context, cursor, steering, settings, original output, errors and acceptance links survive reload and project export/import.
+- Accepted manual revisions reference their originating run. Subsequent edits, undo/restore and branch changes preserve earlier evidence. Unfinished runs become interrupted on recovery, including import-recovery backups.
+- The server sends bounded, validated usage receipts from the SDK’s final provider usage: input/output/total, cached input, reasoning and cache-write counters, plus server duration and first-text latency. Browser elapsed time is recorded separately. No raw provider traces, request headers or credentials are saved.
+- Cost calculations snapshot verified Standard short-context rates, source and date. Cached input is discounted, complete 30-minute/12-hour cache-write splits use their own rates, and reasoning is not billed twice. Unsupported/incomplete pricing cases show unavailable cost; unknown runs are excluded from the explicitly labeled known subtotal. This is not an invoice charge or a guarantee that canceled runs were free.
+- New AI run history inspection, branch filter and individual JSON export. Project schema 6 migrates schemas 1–5 without inventing older runs/usage. A 500-run limit and the shared 20 MB budget block rather than prune history; pending-output space is reserved.
+
+Validation: 90 Node tests, 30 existing evaluation fixtures and 75 Chrome browser scenarios. New tests cover permanent acceptance links, replacement/reload/import/export, partial failure, Stop, interrupted recovery, original-branch ownership, price math/unknowns, malicious imports, capacity and mobile accessibility. The installed real SDK is exercised with mocked OpenAI usage frames; no paid inference or invoice reconciliation is claimed.
+
+---
+
 # v0.10.0 — visual steering and saved settings
 
 - Select exact story text or use the keyboard-accessible source box to create up to 12 anchors. Add weights 1–5 and pins; active references are highlighted in the canvas.

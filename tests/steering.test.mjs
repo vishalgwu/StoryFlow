@@ -44,9 +44,9 @@ test('accepted revisions retain request settings while later controls remain ind
   e.restoreRevision(e.workspace.revisions.at(-1).id); assert.equal(e.branch.steering.tone, 'tense');
 });
 test('schema 4 migration preserves IDs and rejects hidden steering fields', () => {
-  const old = new BranchEditor().workspace; old.schemaVersion = 4;
+  const old = new BranchEditor().workspace; old.schemaVersion = 4; delete old.aiRuns;
   old.branches.forEach(b => delete b.steering); old.revisions.forEach(r => delete r.steering);
-  const migrated = parseWorkspace(JSON.stringify(old)); assert.equal(migrated.schemaVersion, 5); assert.equal(migrated.revisions[0].id, old.revisions[0].id); assert.deepEqual(migrated.branches[0].steering, defaultSteering());
+  const migrated = parseWorkspace(JSON.stringify(old)); assert.equal(migrated.schemaVersion, 6); assert.equal(migrated.revisions[0].id, old.revisions[0].id); assert.deepEqual(migrated.branches[0].steering, defaultSteering());
   old.branches[0].steering = defaultSteering(); assert.throws(() => parseWorkspace(JSON.stringify(old)), /legacy/);
 });
 test('untrusted settings, foreign sources, wire controls and pinned rewrites are validated', () => {
