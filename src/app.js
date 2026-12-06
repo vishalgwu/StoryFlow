@@ -8,8 +8,8 @@ import { createMemoryUI } from './memoryui.js';
 import { createReviewUI } from './reviewui.js';
 import { createCanvas } from './canvas.js';
 import { createNavigation } from './navigation.js';
-import { openStorage, loadSession, saveSession, listStories, loadStory } from './storage.js';
-import { snapshot } from './session.js';
+import { openStorage, loadSession, saveSession, listStories, loadStory, deleteStory } from './storage.js';
+import { snapshot, restoreSession } from './session.js';
 import { Generation, offlineContinuation } from './generation.js';
 import { streamStory } from './live-ai.js';
 import { planContinuation, joinContinuation } from './cursor.js';
@@ -27,6 +27,10 @@ let aiHistory;
 let switchingStory = false;
 let aiConnection = null, aiAbort = null;
 let shownAIProposal = null;
+const libraryEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('storyflow-library') : null;
+if (libraryEvents) libraryEvents.onmessage = event => {
+  if (event.data?.type === 'story-deleted' && !writable) { dirty = false; location.reload(); }
+};
 const showError = (error, source = 'action') => { errorSource = source; $('error').textContent = error.message; $('error').hidden = false; };
 const clearError = () => { errorSource = null; $('error').hidden = true; };
 const savedText = () => working ? 'Recovery checkpoint saved — paragraph not applied' : 'Saved in this browser';
@@ -37,9 +41,10 @@ function updateControls() {
   $('generate').disabled ||= !!working || running;
   $('import').disabled ||= !!working || running || !!review?.controller.active;
   $('new-project').disabled ||= !!working || running || !!review?.controller.active;
-  $('new-story').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !db;
+  $('new-story').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !!memory?.busy() || !db;
   $('open-story').disabled = $('new-story').disabled;
   $('story-select').disabled = $('new-story').disabled;
+  $('delete-story').disabled = $('new-story').disabled;
   $('undo').disabled = !writable || !!working || !editor.undoStack.length;
   $('redo').disabled = !writable || !!working || !editor.redoStack.length;
   $('stop').disabled = !running;
@@ -237,20 +242,49 @@ $('export-edit').onclick = () => { if (working) download(working.text, 'storyflo
 $('import').onclick = () => { $('file').value = ''; $('file').click(); };
 $('new-story').onclick = () => changeStory();
 $('open-story').onclick = () => changeStory($('story-select').value);
+$('delete-story').onclick = async () => {
+  if ($('delete-story').disabled) return;
+  try {
+    const id = $('story-select').value, entry = (await listStories(db)).find(s => s.id === id);
+    if ($('delete-story').disabled || $('story-select').value !== id) return;
+    if (!entry || !confirm(`Permanently delete “${entry.title || 'Untitled story'}”?\nStory ID: ${id}\n\nThis removes its passages, branches, Undo history, AI generation history, memory, summaries, reviews and recovery copies from this browser. It cannot be undone. Other stories stay saved.\n\nIf it is open, the most recently saved remaining story opens; deleting the last story creates a blank one. Downloaded exports and data already sent to OpenAI are unaffected.`)) return;
+    switchingStory = true; document.querySelector('main').inert = true; updateControls();
+    if (!await persist()) throw new Error('Save failed. Nothing was deleted. Export a backup and retry saving first.');
+    await saveQueue;
+    await deleteStory(db, id, { expectedActiveId: editor.project.id, fallbackSession: snapshot(new BranchEditor(createWorkspace({ blank: true }))) });
+    dirty = false; clearTimeout(timer);
+    libraryEvents?.postMessage({ type: 'story-deleted' });
+    // Recreate controllers and DOM as well as the active session: no old evidence,
+    // semantic results, proposal or captured generation remains in the open UI.
+    location.reload();
+  } catch (error) {
+    showError(error); switchingStory = false; document.querySelector('main').inert = false; updateControls();
+  }
+};
 $('new-project').onclick = async () => {
   if (!writable || working || running || review.controller.active || !confirm('Start a new project? Export the current project first to keep an independent backup. Undo can restore it until your next edit or branch change.')) return;
   await changeStory();
 };
 $('file').onchange = async () => {
-  const file = $('file').files[0]; if (!file || !writable || working || running || review.controller.active) return;
+  const file = $('file').files[0]; if (!file || !writable || working || running || switchingStory || review.controller.active || memory.busy()) return;
+  let activating = false;
   try {
     if (file.size > MAX_WORKSPACE_BYTES) throw new Error('Project exceeds the 20 MB history import limit.');
     const epoch = editor.epoch, next = parseWorkspace(await file.text());
-    if (epoch !== editor.epoch || working || running || review.controller.active) throw new Error('Draft changed while reading the file. Try importing again.');
+    if (epoch !== editor.epoch || working || running || switchingStory || review.controller.active || memory.busy()) throw new Error('Draft changed while reading the file. Try importing again.');
     if (!confirm('Replace this project with the import? Export a backup first. Undo can restore the previous project until your next edit or branch change.')) return;
-    generation.cancel(); editor.replace(next); render(); changed(); clearError();
+    activating = true; switchingStory = true; document.querySelector('main').inert = true; updateControls();
+    clearTimeout(timer); await saveQueue.catch(() => {});
+    const candidate = new BranchEditor(editor.workspace); candidate.replace(next);
+    const saved = await saveSession(db, snapshot(candidate, null, proposal), { restoreDeleted: true });
+    const restored = restoreSession(saved);
+    generation.cancel(); editor = restored.editor; working = restored.working; proposal = restored.proposal;
+    generation = new Generation(editor); review.controller.editor = editor;
+    sequence++; dirty = false; render(); await refreshStories(); $('story-select').value = editor.project.id; clearError();
+    $('save-status').textContent = savedText();
     $('run-status').textContent = 'Project imported. Undo restores the previous project until your next edit or branch change.';
   } catch (error) { showError(error); }
+  finally { if (activating) { switchingStory = false; document.querySelector('main').inert = false; updateControls(); } }
 };
 $('generate').onclick = async () => {
   if (!writable || working || running) return;
@@ -424,7 +458,7 @@ async function openEditor(hasLock) {
   generation = new Generation(editor);
   explorer = createExplorer({ getEditor: () => editor, canMutate: () => writable && !working,
     onMutation: () => { render(); changed(); $('run-status').textContent = running ? 'Path changed. Running output remains owned by its original branch.' : 'Branch history updated.'; }, onError: showError });
-  memory = createMemoryUI({ getAIConfig: () => aiConnection, getAccessCode: () => $('ai-access').value, getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
+  memory = createMemoryUI({ onBusyChange: updateControls, getAIConfig: () => aiConnection, getAccessCode: () => $('ai-access').value, getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
   review = createReviewUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onStateChange: changed, persist, onError: showError, download });
   aiHistory = createAIHistoryUI({ getEditor: () => editor, download });
   steering = createSteeringUI({ getEditor: () => editor, canMutate: () => writable && !working && !switchingStory, onMutation: () => { render(); changed(); }, onError: showError });

@@ -16,7 +16,7 @@ const select = (form, label, values, value) => {
   input.value = value; wrapper.append(input); form.append(wrapper); return input;
 };
 const names = raw => raw.split(',').map(v => v.trim()).filter(Boolean);
-export function createMemoryUI({ getEditor, canMutate, onMutation, onError, getAIConfig = () => null, getAccessCode = () => '' }) {
+export function createMemoryUI({ getEditor, canMutate, onMutation, onError, onBusyChange = () => {}, getAIConfig = () => null, getAccessCode = () => '' }) {
   let page = 0, lastRevision = null, lastProject = null, lastStamp = null, lastBranch = null;
   const formDrafts = new Map();
   let semantic = null, semanticBusy = false, semanticAbort = null;
@@ -68,7 +68,7 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError, getA
       if (!snapshot.request.query || !snapshot.request.items.length) throw new Error('Add a query and approve eligible memory facts before semantic lookup.');
       if (semantic?.key === snapshot.key) { prepare(); $('memory-semantic-status').textContent = 'Reused the current semantic snapshot. No new model request or charge was made.'; return; }
       semantic = null;
-      semanticBusy = true; semanticAbort = new AbortController(); updateControls();
+      semanticBusy = true; semanticAbort = new AbortController(); updateControls(); onBusyChange();
       $('memory-semantic-status').textContent = 'Embedding approved, in-scope facts and the query. Local retrieval stays available.';
       const response = await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${code}` }, body: JSON.stringify(snapshot.request), signal: semanticAbort.signal });
       const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Semantic lookup failed.');
@@ -80,7 +80,7 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError, getA
     } catch (error) {
       $('memory-semantic-status').textContent = error.name === 'AbortError' ? 'Semantic lookup stopped. Charges may still apply; final usage is unavailable.' : 'Semantic lookup unavailable. Local BM25 retrieval remains available.';
       if (error.name !== 'AbortError') onError(error);
-    } finally { semanticBusy = false; semanticAbort = null; updateControls(); }
+    } finally { semanticBusy = false; semanticAbort = null; updateControls(); onBusyChange(); }
   };
   $('memory-semantic-stop').onclick = () => semanticAbort?.abort();
   $('memory-prepare').onclick = () => { try { prepare(); } catch (error) { onError(error); } };
@@ -196,5 +196,5 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError, getA
       if (field && !field.disabled) { field.focus({ preventScroll: true }); if (typeof focus.start === 'number') field.setSelectionRange(focus.start, focus.end); }
     }
   }
-  return { render, updateControls, prepare, showContext };
+  return { render, updateControls, prepare, showContext, busy: () => semanticBusy };
 }

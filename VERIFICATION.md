@@ -1,3 +1,11 @@
+# v0.13.0: story deletion lifecycle
+
+The deletion tests exercise the real browser IndexedDB and UI. Ten cases cover selected-story confirmation/cancellation; active, inactive and final-story deletion; populated AI/memory/recap/review records and import recovery; legacy Undo/Redo and foreign proposals; atomic rollback after an injected storage failure; stale checkpoint rejection; confirmed backup restoration; read-only-tab invalidation; corrupt-replacement preservation; and mobile layout/axe accessibility.
+
+`npm run check`: 114 Node tests and 46 existing evaluation fixtures. Full Chrome suite: 92 cases against the 26-asset packaged app. These tests use fresh browser contexts and make no paid inference requests. Deletion is scoped to browser-origin application data; it neither erases independent exports/provider records nor promises forensic disk erasure. A content-free ID marker remains to reject obsolete saves.
+
+---
+
 # v0.12.0: semantic retrieval, extractive recaps and continuity coverage
 
 | Boundary | Evidence |

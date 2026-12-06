@@ -1,3 +1,14 @@
+# v0.13.0 -- individual-story deletion and associated-data cleanup
+
+- Visible Delete story action beside the library selector, with confirmation identifying the selected story and explaining permanent local deletion.
+- One IndexedDB transaction removes the story graph and its recovery copies, clears foreign proposals and legacy import Undo/Redo references, and updates the library and active checkpoint. Other stories retain their own content/history. Storage or validation failures roll everything back.
+- Active deletion opens the most recently saved survivor; deleting the final story creates a blank without a recovery link. Unsaved edits, generation, semantic lookup, active review and read-only tabs prevent deletion. A successful operation reloads the editor and connected read-only views to discard stale previews/caches.
+- Content-free deleted-ID markers prevent stale saves from resurrecting deleted stories. Confirmed backup import explicitly permits restoration; exported files and provider-retained data are unaffected.
+
+Validation: 114 Node tests, 46 development fixtures and 92 Chrome browser scenarios, including 10 deletion cases covering cancellation, active/inactive/last-story deletion, populated associated records, legacy/foreign recovery cleanup, failure rollback, stale saves, explicit reimport, read-only refresh, corrupt replacement protection and mobile accessibility. No paid inference is required.
+
+---
+
 # v0.12.0 — semantic memory, approved recaps and broader continuity checks
 
 - Local BM25/entity/synonym ranking, plus explicit opt-in OpenAI embedding lookup. Scoped requests use the same approval/evidence/time/knowledge filters as generation; hybrid cosine/BM25 scores are cached for an unchanged source/query/scope, never silently refreshed. Late results are discarded and failures preserve the local path.

@@ -1,4 +1,5 @@
 import { validateSession, restoreSession } from './session.js';
+import { sessionStoryId, referencedStoryIds, cleanDeletedStories } from './story-cleanup.js';
 
 const libraryKey = 'story-library';
 function validateLibrary(value = []) {
@@ -23,8 +24,8 @@ export function openStorage() {
   });
 }
 
-export function saveSession(db, session) {
-  const safe = validateSession(session);
+export function saveSession(db, session, { restoreDeleted = false } = {}) {
+  let safe = validateSession(session);
   return new Promise((resolve, reject) => {
     const tx = db.transaction('projects', 'readwrite');
     const store = tx.objectStore('projects');
@@ -33,22 +34,104 @@ export function saveSession(db, session) {
     request.onsuccess = () => {
       try {
         const library = validateLibrary(request.result);
-        const workspace = safe.workspace;
-        const projectId = workspace?.id || safe.project.id;
-        const branch = workspace?.branches.find(b => b.id === workspace.activeBranchId);
-        const title = workspace ? workspace.revisions.find(r => r.id === branch.headRevisionId).title : safe.project.title;
-        const index = library.findIndex(s => s.id === projectId);
-        if (index < 0 && library.length >= 50) throw new Error('This browser already holds 50 stories. Export backups before continuing in a separate browser profile.');
-        const entry = { id: projectId, title, updatedAt: new Date().toISOString() };
-        if (index < 0) library.push(entry); else library[index] = entry;
-        store.put(safe, `story:${projectId}`);
-        store.put(library, libraryKey);
-        store.put(safe, 'active');
+        const ids = referencedStoryIds(safe), deleted = new Set();
+        let pending = ids.length;
+        for (const id of ids) {
+          const marker = store.get(`deleted:${id}`);
+          marker.onsuccess = () => {
+            if (marker.result === true) deleted.add(id);
+            if (--pending) return;
+            try {
+              const ownId = sessionStoryId(safe);
+              if (deleted.has(ownId) && !restoreDeleted) throw new Error('This story was deleted. Reload to open the current story, or explicitly import an exported backup.');
+              if (restoreDeleted) { deleted.delete(ownId); store.delete(`deleted:${ownId}`); }
+              if (deleted.size) safe = validateSession(cleanDeletedStories(safe, deleted));
+              write(library);
+            } catch (error) { failure = error; tx.abort(); }
+          };
+        }
       } catch (error) { failure = error; tx.abort(); }
     };
-    tx.oncomplete = resolve;
+    function write(library) {
+      const workspace = safe.workspace;
+      const projectId = workspace?.id || safe.project.id;
+      const branch = workspace?.branches.find(b => b.id === workspace.activeBranchId);
+      const title = workspace ? workspace.revisions.find(r => r.id === branch.headRevisionId).title : safe.project.title;
+      const index = library.findIndex(s => s.id === projectId);
+      if (index < 0 && library.length >= 50) throw new Error('This browser already holds 50 stories. Export backups before continuing in a separate browser profile.');
+      const entry = { id: projectId, title, updatedAt: new Date().toISOString() };
+      if (index < 0) library.push(entry); else library[index] = entry;
+      store.put(safe, `story:${projectId}`);
+      store.put(library, libraryKey);
+      store.put(safe, 'active');
+    }
+    tx.oncomplete = () => resolve(safe);
     tx.onerror = () => reject(tx.error || new Error('Save transaction failed.'));
     tx.onabort = () => reject(failure || tx.error || new Error('Save aborted.'));
+  });
+}
+
+// All rows, recovery references, the library and active pointer change together.
+// A content-free ID marker prevents an old queued checkpoint resurrecting a story.
+export function deleteStory(db, id, { expectedActiveId, fallbackSession }) {
+  validateSession(fallbackSession);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('projects', 'readwrite'), store = tx.objectStore('projects');
+    let failure, result;
+    const libraryRequest = store.get(libraryKey);
+    libraryRequest.onsuccess = () => {
+      try {
+        const library = validateLibrary(libraryRequest.result);
+        if (!library.some(s => s.id === id)) throw new Error('This story is no longer in the library. Reload before deleting.');
+        const deleted = new Set([id]);
+        const remaining = library.filter(s => s.id !== id);
+        const replacementId = expectedActiveId !== id ? expectedActiveId : [...remaining].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))[0]?.id;
+        const active = store.get('active');
+        active.onsuccess = () => {
+          try {
+            if (sessionStoryId(active.result) !== expectedActiveId) throw new Error('The active story changed. Reload before deleting.');
+            if (!replacementId) return prepare(fallbackSession);
+            const replacement = store.get(`story:${replacementId}`);
+            replacement.onsuccess = () => prepare(replacement.result);
+          } catch (error) { failure = error; tx.abort(); }
+        };
+        function prepare(record) {
+          try {
+            result = record;
+            if (!result || (replacementId && sessionStoryId(result) !== replacementId)) throw new Error('The replacement story could not be opened. Nothing was deleted.');
+            result = cleanDeletedStories(result, deleted);
+            restoreSession(result);
+            // Walk one checkpoint at a time; do not materialize the entire library.
+            const cursor = store.openCursor();
+            cursor.onsuccess = () => {
+              try {
+                const row = cursor.result;
+                if (!row) { finish(); return; }
+                const key = row.key, record = row.value;
+                if (typeof key !== 'string' || !key.startsWith('story:')) { row.continue(); return; }
+                if (key === `story:${id}`) { store.delete(key); row.continue(); return; }
+                if (!referencedStoryIds(record).includes(id)) { row.continue(); return; }
+                if (key !== `story:${sessionStoryId(record)}`) throw new Error('A saved story has an inconsistent identifier. Nothing was deleted.');
+                const cleaned = cleanDeletedStories(record, deleted);
+                restoreSession(cleaned); store.put(cleaned, key); row.continue();
+              } catch (error) { failure = error; tx.abort(); }
+            };
+          } catch (error) { failure = error; tx.abort(); }
+        }
+        function finish() {
+          const nextId = sessionStoryId(result);
+          if (!replacementId) {
+            const w = result.workspace, branch = w.branches.find(b => b.id === w.activeBranchId);
+            remaining.push({ id: nextId, title: w.revisions.find(r => r.id === branch.headRevisionId).title, updatedAt: new Date().toISOString() });
+          }
+          store.put(result, `story:${nextId}`); store.put(result, 'active');
+          store.put(remaining, libraryKey); store.put(true, `deleted:${id}`);
+        }
+      } catch (error) { failure = error; tx.abort(); }
+    };
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(failure || tx.error || new Error('Story deletion failed. Nothing was deleted.'));
+    tx.onabort = () => reject(failure || tx.error || new Error('Story deletion aborted. Nothing was deleted.'));
   });
 }
 

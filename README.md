@@ -6,7 +6,7 @@ A local-first writing studio for individual fiction writers: edit safely, explor
 
 ## Project status
 
-**Version: 0.12.0. Goal audit: December 5, 2026.**
+**Version: 0.13.0. Goal audit: December 5, 2026.**
 
 The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering controls are implemented; their comparison study is still missing, and memory now includes optional embedding retrieval and approved extractive recaps; continuity review remains a conservative local rules engine. There is no measured whole-project completion percentage.
 
@@ -24,7 +24,7 @@ Earlier releases described Phases 0–5 as complete **for their narrowed local-p
 
 | Area | Implemented now | Remaining against the project goal |
 | --- | --- | --- |
-| Editor and saved stories | Blank new stories; saved-story selector; title/passage editing; explicit save/cancel; IndexedDB autosave; recovery and undo/redo | Individual-story deletion; broader real-writer usability checks |
+| Editor and saved stories | Blank new stories; saved-story selector; individual-story deletion and recovery cleanup; title/passage editing; explicit save/cancel; IndexedDB autosave; recovery and undo/redo | Broader real-writer usability checks |
 | Story cursor | Movable ⊕ cursor; keyboard/pointer control; manual, demo and OpenAI continuation at an earlier word; safe prefix branches | Real-writer cursor/anchor usability checks |
 | Branches and history | Immutable revisions, named/archived branches, nested explorer, prose and saved-steering comparison, restore, versioned export/import | Broader human usability checks |
 | OpenAI writing | Continuation at the selected cursor; selected-passage rewriting; directions/references; prepared memory context; streaming proposals; approval before saving; cancellation and stale-output checks | Production setup and a genuine end-to-end model/account test; real-story quality evaluation |
@@ -32,7 +32,7 @@ Earlier releases described Phases 0–5 as complete **for their narrowed local-p
 | Continuity review | Bounded cited checks for possession, ability, explicit knowledge, eye/hair color and birthplace; limited title/pocket paraphrases; approval before repairs | Pronouns, general aliases/world rules, ambiguous chronology and held-out evaluation; general narrative understanding is not implemented |
 | Visual steering | Exact text anchors, weights 1–5, pins, six tones, three pace choices, conservative edit remapping, branch settings, immutable request snapshots and revision comparison | Measured effects on real model output; prompt-box-versus-steering experiment |
 | Generation records and cost | Durable AI attempts with exact prompts/version, context, settings, output/errors and revision links; provider-reported tokens, server/browser timing, recorded-rate cost calculation, per-run/project export | Genuine account acceptance; invoice reconciliation, broader pricing coverage and service-wide spending controls |
-| Privacy and release evidence | Server-side API key, private studio code, safe text rendering, validated imports, local backups, automated checks | Story-deletion lifecycle, manual accessibility/browser checks, representative performance measurements, writer study and final demo materials |
+| Privacy and release evidence | Server-side API key, private studio code, safe text rendering, validated imports, local backups, automated checks | Manual accessibility/browser checks, representative performance measurements, writer study and final demo materials |
 
 The ⊕ cursor selects **where to write**. It does not change a model's internal attention. The **Demo sample** action inserts generic local practice text; it is not a plot-aware AI engine and is separate from OpenAI writing.
 
@@ -212,7 +212,9 @@ History is durable browser/project data, not a cloud billing ledger. Browser dat
 - The app does not persist the studio code in its own storage. It remains in the current tab's input; browser password-manager behavior is separate. Only the server receives the code; it is not sent to OpenAI.
 - The writing server sends `store: false` to OpenAI Responses. This requests no stored Responses object; it is not a promise of zero provider retention. Embedding lookup uses the normal embeddings API and provider data policies. Ordinary application errors omit API credentials and provider traces.
 - Story/model content is rendered as text, and imports are validated before replacement. No arbitrary provider endpoints, review shell tools or automatic publishing actions are exposed.
-- There is currently **no individual-story deletion UI**. Deletion and associated-data cleanup remain a product/privacy task; do not clear all browser data as a substitute without exporting backups.
+- Select a story in **Your stories**, then choose **Delete story** and confirm its title and ID. Deletion permanently removes its local passages, branches, revision/Undo history, AI run records, memory, recaps and continuity reviews. Recovery/import backups, foreign proposals and legacy Undo/Redo copies referencing it are removed from other saved stories in the same transaction. There is no trash or Undo for deletion; export a backup first if needed.
+- Deleting an inactive story keeps the current one open. Deleting the active story opens the most recently saved survivor; deleting the last story creates a clean blank. Pending saves finish first; storage/validation failures roll back the deletion. Editing, generation, semantic lookup, running reviews and read-only tabs block deletion. The editor reloads after success to discard old previews/caches; connected read-only tabs refresh too.
+- A content-free deleted-ID marker blocks stale checkpoints from resurrecting a story. Explicitly confirming an exported-backup import can restore that ID. The marker retains no prose, title or model output. Deletion affects this browser origin only: downloaded exports, independent copies on other origins/devices and provider-held data are outside its scope. It is not a forensic disk-erasure guarantee.
 
 ### Current limits
 
@@ -240,7 +242,7 @@ The shared studio code, one-active-request guard and ten-second cooldown protect
 | Evidence | Current result | What it does not establish |
 | --- | --- | --- |
 | `npm run check` | Syntax/build-integrity checks, 114 Node tests and 46 evaluation fixtures | Real account permissions, model quality or whole-product completion |
-| Browser regression suite | 82 scenarios in the current Chrome regression suite | Every browser/device or a human usability study |
+| Browser regression suite | 92 scenarios in the current Chrome regression suite | Every browser/device or a human usability study |
 | Continuity development fixtures | 36 cases: 13 TP, 0 FP, 2 FN, 21 TN; precision 100%, recall 86.7%; emitted citations exact | General continuity accuracy; cases are synthetic and known during development |
 | Memory development fixtures | 10/10 expected inclusion decisions | Semantic ranking quality or retrieval performance on real fiction |
 | OpenAI transport/UI tests | Mock responses, including the real SDK decoding OpenAI Responses events | A successful billed request with the owner's key |
@@ -275,7 +277,7 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 | --- | --- | --- |
 | P0 | Correct Production configuration and complete real OpenAI acceptance | Owner sets secrets; owner/Codex verify continuation, rewrite, stop, recovery, ownership and relevance on a real request. Never share keys in chat |
 | P2 | Evaluate and extend memory/continuity | Codex plus owner/testers: measure live embedding retrieval and false positives on a separately labelled held-out set; improve unsupported categories while preserving source, approval and abstention boundaries |
-| P2 | Finish privacy and operational controls | Codex: individual-story deletion with defined cleanup/recovery policy, provider-aware input budgeting, invoice reconciliation and appropriate service-wide spending limits |
+| P2 | Finish privacy and operational controls | Codex: provider-aware input budgeting, invoice reconciliation and appropriate service-wide spending limits |
 | P3 | Complete the original Phase 5 experiment and release evidence | Codex prepares comparison mode/protocol/scripts; owner helps recruit consenting writers and provides feedback. Compare prompt box versus steering using matched budgets; report failures, uncertainty and real performance |
 | P3 | Finish manual usability/accessibility and release materials | Owner/testers plus Codex: screen readers, Safari/Firefox, browser zoom, realistic long projects, a short walkthrough and an annotated branch/memory/review example |
 
