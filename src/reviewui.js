@@ -38,7 +38,7 @@ export function createReviewUI({ getEditor, canMutate, onMutation, onStateChange
   }
   function card(workspace, run, finding) {
     const article = node('article'); article.className = 'review-finding'; article.dataset.findingId = finding.id;
-    article.append(node('h3', finding.type === 'possession' ? 'Possible possession conflict' : 'Possible direct negation conflict'), node('p', finding.explanation), node('p', finding.uncertainty), node('blockquote', `Approved: ${finding.sourceEvidence.quote}`), node('blockquote', `Draft: ${finding.targetEvidence.quote}`));
+    article.append(node('h3', `Possible ${finding.type.replaceAll('_', ' ')} conflict`), node('p', finding.explanation), node('p', finding.uncertainty), node('blockquote', `Approved: ${finding.sourceEvidence.quote}`), node('blockquote', `Draft: ${finding.targetEvidence.quote}`));
     const evidence = node('button', 'Inspect both passages'); evidence.onclick = () => showEvidence(run, finding); article.append(evidence);
     const stale = findingStaleReason(workspace, run, finding), actionable = ['findings_ready', 'resolved', 'budget_exhausted'].includes(run.status) && finding.decision === 'pending';
     article.append(node('p', `Decision: ${finding.decision}${stale && finding.decision === 'pending' ? ` · STALE: ${stale}` : ''}`));

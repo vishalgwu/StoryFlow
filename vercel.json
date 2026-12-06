@@ -43,6 +43,9 @@
   "functions": {
     "api/story.js": {
       "maxDuration": 60
+    },
+    "api/memory.js": {
+      "maxDuration": 30
     }
   }
 }

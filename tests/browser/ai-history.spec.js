@@ -26,7 +26,7 @@ test('run receipts, original prompts and accepted revision links survive replace
   await generate(page); await expect(page.locator('#ai-run-info')).toContainText('Input 1,000'); await expect(page.locator('#ai-run-info')).toContainText('$0.003240'); await expect(page.locator('#ai-run-info')).toContainText('Server time 1,200');
   await page.locator('#ai-apply').click(); await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await saved(page);
   await generate(page); await expect(page.locator('#ai-run-select option')).toHaveCount(2);
-  const backup = await exported(page), w = backup.data; expect(w.schemaVersion).toBe(6); expect(w.aiRuns).toHaveLength(2);
+  const backup = await exported(page), w = backup.data; expect(w.schemaVersion).toBe(7); expect(w.aiRuns).toHaveLength(2);
   const first = w.aiRuns[0]; expect(first.request.draft).toBe(story); expect(first.prompt.system).toContain('fiction-writing'); expect(first.configuration).toEqual(configuration); expect(first.receipt).toEqual(receipt);
   expect(first.acceptedRevisionIds).toHaveLength(1); expect(w.revisions.find(r => r.id === first.acceptedRevisionIds[0]).generation).toEqual({ provider: 'openai', runId: first.id }); expect(JSON.stringify(w)).not.toContain(code);
   await page.reload(); await saved(page); await expect(page.locator('#ai-run-select option')).toHaveCount(2);

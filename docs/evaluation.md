@@ -1,3 +1,25 @@
+# Current development evaluation — v0.12.0
+
+`npm run evaluate` exercises the actual domain/context/review code with 36 continuity cases and 10 memory-eligibility cases. The deterministic report is committed in `evaluation/baseline.json`; changed outcomes fail checks until reviewed. The expanded set adds explicit appearance, birthplace, knowledge and negative-possession patterns with learning, contacts, dye, dialogue, revelation and same-state controls. The existing limited title/pocket cases now produce findings. No findings are automatically applied.
+
+| Continuity metric | Result on these development cases |
+| --- | --- |
+| True positives / false positives | 13 / 0 |
+| False negatives / true negatives | 2 / 21 |
+| Precision / recall | 100% / 86.7% |
+| Exact emitted citations | 13/13 |
+| Cases / monetary cost | 36 / $0 |
+
+On the original 20-case subset, detections increase from 6 to 8, with the same 10 safe cases unflagged. The original pronoun and world-rule examples remain misses. The ten memory cases still measure inclusion/eligibility with one fact, not semantic ranking quality.
+
+`tests/memory-v2.test.mjs` additionally tests controlled dense scores/cosine math, query/source invalidation, scope filtering, extractive-summary compaction, decision history and citation-manifest validation. `tests/semantic-api.test.mjs` passes actual-shaped embedding responses through the installed SDK. These are contract/implementation checks with fake vectors and responses. They do not establish learned retrieval accuracy or a real-model improvement.
+
+The expanded cases are synthetic, author-labelled and known while implementing the rules. They are not a held-out study. Real fiction needs an independently labelled set covering chronology, dialogue, aliases, knowledge, state changes and multiple viewpoints; measure false positives, abstention, retrieval quality, source validity, latency and cost separately. A writer study and matched-budget steering comparison remain outstanding.
+
+The original v0.5.0 result below is retained as historical evidence.
+
+---
+
 # Local baseline evaluation — v0.5.0
 
 Run `npm run evaluate` (also included in `npm run check`). The runner uses the real revision, memory, context, and review modules with 30 synthetic, author-labelled cases in `evaluation/cases.json`. The committed per-case result is `evaluation/baseline.json`. A changed outcome fails the check; inspect the cause before intentionally regenerating it with `node evaluation/run.mjs --write`. There are no network calls or paid inference. UUIDs are excluded from the report so it is reproducible.

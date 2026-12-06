@@ -52,8 +52,8 @@ test('token reporting prices cached input and includes reasoning only once; unkn
   assert.throws(() => validateReceipt({ ...r, usage: { ...r.usage, reasoningTokens: 300 } }));
 });
 test('schema 5 imports migrate without invented runs; malformed and secret-bearing histories fail atomically', () => {
-  const e = new BranchEditor(), old = e.workspace; old.schemaVersion = 5; delete old.aiRuns;
-  const migrated = parseWorkspace(JSON.stringify(old)); assert.equal(migrated.schemaVersion, 6); assert.deepEqual(migrated.aiRuns, []);
+  const e = new BranchEditor(), old = e.workspace; old.schemaVersion = 5; delete old.memorySummaries; old.branches.forEach(b => delete b.summaryIds); delete old.aiRuns;
+  const migrated = parseWorkspace(JSON.stringify(old)); assert.equal(migrated.schemaVersion, 7); assert.deepEqual(migrated.aiRuns, []);
   const run = make(e); e.addAIRun(run); const before = e.workspace;
   assert.throws(() => e.updateAIRun(run.id, { request: { ...run.request, apiKey: 'not-allowed' } }));
   assert.deepEqual(e.workspace, before);

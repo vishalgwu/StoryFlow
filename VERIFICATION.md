@@ -1,3 +1,22 @@
+# v0.12.0: semantic retrieval, extractive recaps and continuity coverage
+
+| Boundary | Evidence |
+| --- | --- |
+| Scoped retrieval | Same fact approval, source-version, branch/time/viewpoint filters precede lexical/dense ranking; controlled cosine fixtures verify fusion and reject malformed or wrong-scope metadata |
+| Client → embedding API | Browser checks opt-in consent, cache reuse without another request, cancellation, changed-source result rejection and context provenance capture |
+| SDK → embedding result | Actual installed OpenAI adapter is exercised with mocked embedding JSON; fixed endpoint/model/dimensions, server-only credentials, token receipt, no retries and limits are verified |
+| Recap lifecycle | Pending/accepted/dismissed decision versions, exact fact extracts/citations, compaction, locked-fact reservation, stale-source exclusion, branch isolation and round trips are tested |
+| Broader review | New category fixtures cover named-character knowledge, appearance and birthplace, limited titles and pocket paraphrases; learning, contacts/dye, dialogue, revelations and mismatched characters remain safe negatives |
+| Browser/release | Expanded recaps and lookup controls pass narrow-screen axe/reflow checks; existing editor, memory, review, generation history and steering regressions remain included |
+
+`npm run check`: **114 Node tests and 46 development fixtures**. Full browser gate: **82 Chrome scenarios**. The packaged build contains **25 allowlisted assets**. Fixtures and browser API traffic are mocked/local; no paid requests are made.
+
+Continuity development set: 36 cases, 13 TP / 0 FP / 2 FN / 21 TN, all emitted citations exact. Memory eligibility remains 10/10. The original subset has two newly detected patterns (limited title aliases and a pocket paraphrase); remaining misses are pronouns and a general world-rule example. New cases were written during implementation, not held out. Controlled embedding scores test the retrieval contract, not the quality of a real embedding model.
+
+Real account/model retrieval quality, held-out narrative evaluation, human usability and broader inference/billing verification remain separate acceptance work. Recaps are extractive approved-memory summaries, not unrestricted AI-written chapter summaries. Semantic lookup is separately billed and its temporary snapshot is captured permanently only when used by a writing run.
+
+---
+
 # v0.11.0: permanent AI generation history, tokens, cost and timing
 
 Story under test: create and checkpoint a request → confirm server settings → consume actual-shaped SDK usage → retain receipt/output → review and link an accepted revision → replace/reload/export/import without losing earlier runs.

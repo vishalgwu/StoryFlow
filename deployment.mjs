@@ -1,6 +1,6 @@
 export const PUBLIC_ASSETS = [
   'index.html', 'styles.css',
-  ...['ai-history', 'ai-historyui', 'ai-prompt', 'app', 'canvas', 'cursor', 'domain', 'explorer', 'generation', 'history', 'live-ai', 'memory', 'memoryui', 'navigation', 'review', 'reviewui', 'session', 'steering', 'steeringui', 'storage'].map(name => `src/${name}.js`)
+  ...['ai-history', 'ai-historyui', 'ai-prompt', 'app', 'canvas', 'cursor', 'domain', 'explorer', 'generation', 'history', 'live-ai', 'memory', 'memoryui', 'navigation', 'review', 'reviewui', 'retrieval', 'summaries', 'summaryui', 'session', 'steering', 'steeringui', 'storage'].map(name => `src/${name}.js`)
 ];
 export const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',

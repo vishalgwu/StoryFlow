@@ -3,17 +3,20 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, extname } from 'node:path';
 import { PUBLIC_ASSETS, SECURITY_HEADERS } from './deployment.mjs';
+import { createSemanticHandler } from './server/memory-ai.js';
 import { createStoryHandler } from './server/story-ai.js';
 for (const file of ['.env.local', '.env']) {
   try { process.loadEnvFile(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 const storyHandler = createStoryHandler();
+const semanticHandler = createSemanticHandler();
 
 const root = fileURLToPath(new URL(process.env.STORYFLOW_SERVE_DIST === '1' ? './dist/' : '.', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 export const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (pathname === '/api/memory') return await semanticHandler(request, response);
     if (pathname === '/api/story') return await storyHandler(request, response);
     const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
     const relative = file.slice(root.length).replaceAll('\\', '/');

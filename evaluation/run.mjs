@@ -54,7 +54,7 @@ const fp = continuity.filter(c => !c.expectedConflict && c.detected).length;
 const fn = continuity.filter(c => c.expectedConflict && !c.detected).length;
 const tn = continuity.filter(c => !c.expectedConflict && !c.detected).length;
 const report = {
-  benchmark: 'StoryFlow synthetic local baseline v1',
+  benchmark: 'StoryFlow expanded development baseline v2',
   limitations: 'Author-labelled development fixtures, not held-out stories or a user study. No live model, steering comparison, general accuracy, or latency claim. Abstention includes safe negatives and unsupported conflicts.',
   continuity: { cases: continuity.length, truePositives: tp, falsePositives: fp, falseNegatives: fn, trueNegatives: tn,
     precision: tp + fp ? tp / (tp + fp) : null, recall: tp + fn ? tp / (tp + fn) : null,

@@ -57,3 +57,5 @@ html.flow-controls .studio-nav{position:static}html.flow-controls .writing-dock{
 #ai-history pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;font-size:.8rem}#ai-run-info{white-space:pre-wrap;overflow-wrap:anywhere}
 
 #ai-history > details > summary{min-height:44px;box-sizing:border-box;padding:.65rem 0}
+
+.summary-card{padding:1rem;margin:1rem 0;border:1px solid var(--border,#545454);border-radius:12px}.summary-card pre{white-space:pre-wrap;overflow-wrap:anywhere}.summary-card summary{min-height:44px;padding:.65rem 0;box-sizing:border-box}.summary-card p{overflow-wrap:anywhere}.inline-check{display:flex;align-items:center;gap:.5rem}.inline-check input{width:auto}

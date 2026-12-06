@@ -1,15 +1,15 @@
 {
-  "benchmark": "StoryFlow synthetic local baseline v1",
+  "benchmark": "StoryFlow expanded development baseline v2",
   "limitations": "Author-labelled development fixtures, not held-out stories or a user study. No live model, steering comparison, general accuracy, or latency claim. Abstention includes safe negatives and unsupported conflicts.",
   "continuity": {
-    "cases": 20,
-    "truePositives": 6,
+    "cases": 36,
+    "truePositives": 13,
     "falsePositives": 0,
-    "falseNegatives": 4,
-    "trueNegatives": 10,
+    "falseNegatives": 2,
+    "trueNegatives": 21,
     "precision": 1,
-    "recall": 0.6,
-    "abstentionRate": 0.7,
+    "recall": 0.8666666666666667,
+    "abstentionRate": 0.6388888888888888,
     "citationValidity": true,
     "actualCost": 0,
     "results": [
@@ -186,11 +186,11 @@
       {
         "id": "paraphrase-gap",
         "expectedConflict": true,
-        "detected": false,
+        "detected": true,
         "citationsValid": true,
-        "abstained": true,
-        "toolCalls": 2,
-        "estimatedInputTokens": 91,
+        "abstained": false,
+        "toolCalls": 4,
+        "estimatedInputTokens": 177,
         "actualCost": 0
       },
       {
@@ -206,11 +206,171 @@
       {
         "id": "alias-gap",
         "expectedConflict": true,
+        "detected": true,
+        "citationsValid": true,
+        "abstained": false,
+        "toolCalls": 4,
+        "estimatedInputTokens": 173,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-eye-color",
+        "expectedConflict": true,
+        "detected": true,
+        "citationsValid": true,
+        "abstained": false,
+        "toolCalls": 4,
+        "estimatedInputTokens": 145,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-hair-color",
+        "expectedConflict": true,
+        "detected": true,
+        "citationsValid": true,
+        "abstained": false,
+        "toolCalls": 4,
+        "estimatedInputTokens": 140,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-birthplace",
+        "expectedConflict": true,
+        "detected": true,
+        "citationsValid": true,
+        "abstained": false,
+        "toolCalls": 4,
+        "estimatedInputTokens": 165,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-knowledge",
+        "expectedConflict": true,
+        "detected": true,
+        "citationsValid": true,
+        "abstained": false,
+        "toolCalls": 4,
+        "estimatedInputTokens": 201,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-negative-carry",
+        "expectedConflict": true,
+        "detected": true,
+        "citationsValid": true,
+        "abstained": false,
+        "toolCalls": 4,
+        "estimatedInputTokens": 161,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-same-color",
+        "expectedConflict": false,
         "detected": false,
         "citationsValid": true,
         "abstained": true,
         "toolCalls": 2,
-        "estimatedInputTokens": 87,
+        "estimatedInputTokens": 72,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-different-feature",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 2,
+        "estimatedInputTokens": 76,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-contacts",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 3,
+        "estimatedInputTokens": 174,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-hair-dye",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 3,
+        "estimatedInputTokens": 162,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-learned-secret",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 3,
+        "estimatedInputTokens": 220,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-explicit-forgetting",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 2,
+        "estimatedInputTokens": 93,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-quoted-attribute",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 2,
+        "estimatedInputTokens": 81,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-revelation-origin",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 2,
+        "estimatedInputTokens": 108,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-other-person-color",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 2,
+        "estimatedInputTokens": 76,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-uncertain-color",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 2,
+        "estimatedInputTokens": 83,
+        "actualCost": 0
+      },
+      {
+        "id": "v2-conditional-origin",
+        "expectedConflict": false,
+        "detected": false,
+        "citationsValid": true,
+        "abstained": true,
+        "toolCalls": 2,
+        "estimatedInputTokens": 106,
         "actualCost": 0
       }
     ]

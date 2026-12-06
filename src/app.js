@@ -424,7 +424,7 @@ async function openEditor(hasLock) {
   generation = new Generation(editor);
   explorer = createExplorer({ getEditor: () => editor, canMutate: () => writable && !working,
     onMutation: () => { render(); changed(); $('run-status').textContent = running ? 'Path changed. Running output remains owned by its original branch.' : 'Branch history updated.'; }, onError: showError });
-  memory = createMemoryUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
+  memory = createMemoryUI({ getAIConfig: () => aiConnection, getAccessCode: () => $('ai-access').value, getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
   review = createReviewUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onStateChange: changed, persist, onError: showError, download });
   aiHistory = createAIHistoryUI({ getEditor: () => editor, download });
   steering = createSteeringUI({ getEditor: () => editor, canMutate: () => writable && !working && !switchingStory, onMutation: () => { render(); changed(); }, onError: showError });

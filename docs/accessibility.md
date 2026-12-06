@@ -18,6 +18,10 @@ The visual canvas selection path has a native readonly source-textarea alternati
 
 History offers labeled native branch/run selectors, textual status/usage/cost/timing summaries, and keyboard-scrollable output/provenance regions. Unknown usage and cost are written explicitly, and the known subtotal lists how many runs are excluded. `tests/browser/ai-history.spec.js` checks expanded output/provenance at 320px with axe and document reflow, with a report screenshot. Existing manual follow-up requirements still apply.
 
+## Semantic memory and recaps (v0.12.0)
+
+Semantic lookup has separate named start/stop actions, an explicit cost/data-use disclosure and status text. It is optional; local context preparation remains available. Recaps expose textual approval/stale state, a 44px disclosure target, original-source buttons and explicit approve/dismiss actions. Decisions return focus to memory status. New browser tests audit expanded recap/source controls at 320px with WCAG 2/2.1/2.2 A/AA and best-practice axe checks, including document reflow. These do not replace manual screen-reader testing.
+
 ## Manual release follow-up
 
 These checks have **not** been performed with a human screen-reader user or across all browser/assistive technology combinations. Before a broader product release, verify NVDA with Chrome/Firefox and VoiceOver with Safari; status announcement frequency during streamed output/review; reading order and keyboard discovery with realistic long projects; browser zoom to 200% and 400%; OS high contrast; and speech input. Perform a writer usability study and document any barriers. Automated checks and fixture coverage do not substitute for these checks. Current verified runtime targets are Chrome on Windows and Chromium in Linux CI.

@@ -75,29 +75,54 @@ function abstain(run, reason) {
   const item = run.abstentions.find(a => a.reason === reason); if (item) item.count++; else run.abstentions.push({ reason, count: 1 });
 }
 const normalize = value => value.toLowerCase().trim().replace(/[.!?]+$/, '').replace(/\s+/g, ' ');
-const caution = text => /["“”]|\b(said|asked|whispered|claimed|believed|thought|dreamed|imagined|perhaps|maybe|rumou?r|apparently|pretended|lied|flashback|yesterday|tomorrow|earlier|later|now|then|years ago)\b/i.test(text);
+const caution = text => /["“”]|\b(said|asked|whispered|claimed|believed|thought|dreamed|imagined|perhaps|maybe|rumou?r|apparently|pretended|lied|flashback|yesterday|tomorrow|earlier|later|now|then|years ago|revealed|discovered|corrected|contacts|contact lenses|dyed|wig|disguise)\b/i.test(text);
 function sentences(text) {
   return [...text.matchAll(/[^.!?\n]+[.!?]?/g)].map(match => {
     const value = match[0].trim(), start = match.index + match[0].indexOf(value); return { text: value, start, end: start + value.length };
   }).filter(s => s.text && s.text.length <= 2000);
 }
+const subjectName = value => normalize(value).replace(/^(captain|doctor|professor|sir|lady)\s+/u, '');
 export function parseStatement(text) {
   const value = text.trim().replace(/[.!?]+$/, '');
-  let match = value.match(/^([\p{Lu}][\p{L}' -]{0,60}?)\s+(cannot|can't|can not|can)\s+(hear|see|touch|enter|leave|use|open|remember)\s+(.+)$/u);
-  if (match) return { subject: normalize(match[1]), relation: 'ability', object: normalize(`${match[3]} ${match[4]}`), positive: match[2] === 'can',
-    start: match[1].length + 1, end: match[1].length + 1 + match[2].length, opposite: match[2] === 'can' ? 'cannot' : 'can', transition: false };
-  match = value.match(/^([\p{Lu}][\p{L}' -]{0,60}?)\s+(does not have|did not have|has|had|holds|held|carries|carried|owns|owned|lost|dropped|recovered|found|regained)\s+(the\s+.+)$/u);
-  if (!match) return null;
-  const verb = match[2], negative = ['does not have', 'did not have', 'lost', 'dropped'].includes(verb);
-  const opposites = { has: 'does not have', had: 'did not have', holds: 'does not hold', held: 'did not hold', carries: 'does not carry', carried: 'did not carry', owns: 'does not own', owned: 'did not own', 'does not have': 'has', 'did not have': 'had' };
-  return { subject: normalize(match[1]), relation: 'possession', object: normalize(match[3]), positive: !negative,
-    start: match[1].length + 1, end: match[1].length + 1 + verb.length, opposite: opposites[verb] || null,
+  const name = "([\\p{Lu}][\\p{L}' -]{0,60}?)";
+  let match = value.match(new RegExp(`^${name}\\s+(cannot|can't|can not|can)\\s+(hear|see|touch|enter|leave|use|open|remember)\\s+(.+)$`, 'u'));
+  if (match) return { subject: subjectName(match[1]), relation: 'ability', object: normalize(`${match[3]} ${match[4]}`), positive: match[2] === 'can',
+    start: value.indexOf(match[2], match[1].length), end: value.indexOf(match[2], match[1].length) + match[2].length, opposite: match[2] === 'can' ? 'cannot' : 'can', transition: false };
+  match = value.match(new RegExp(`^${name}\\s+(does not know|did not know|knows|knew|learned|forgot)\\s+(.+)$`, 'u'));
+  if (match) {
+    const opposite = { 'does not know': 'knows', 'did not know': 'knew', knows: 'does not know', knew: 'did not know' };
+    return { subject: subjectName(match[1]), relation: 'knowledge', object: normalize(match[3]), positive: !['does not know', 'did not know', 'forgot'].includes(match[2]),
+      start: value.indexOf(match[2], match[1].length), end: value.indexOf(match[2], match[1].length) + match[2].length, opposite: opposite[match[2]] || null, transition: ['learned', 'forgot'].includes(match[2]) };
+  }
+  const colors = '(black|brown|blue|green|gray|grey|red|blond|blonde|white|hazel|amber|violet)';
+  match = value.match(new RegExp(`^${name}\\s+(?:has|had)\\s+${colors}\\s+(eyes|hair)$`, 'u'));
+  if (!match) {
+    const possessive = value.match(new RegExp(`^${name}['’]s\\s+(eyes|hair)\\s+(?:are|were|is|was)\\s+${colors}$`, 'u'));
+    if (possessive) match = [possessive[0], possessive[1], possessive[3], possessive[2]];
+  }
+  if (match) return { subject: subjectName(match[1]), relation: 'attribute', object: match[3], value: normalize(match[2]).replace(/^grey$/, 'gray').replace(/^blonde$/, 'blond'), rawValue: match[2], positive: true,
+    start: value.lastIndexOf(match[2]), end: value.lastIndexOf(match[2]) + match[2].length, opposite: null, transition: false };
+  match = value.match(new RegExp(`^${name}\\s+was born in\\s+([\\p{Lu}][\\p{L} '-]{0,80})$`, 'u'));
+  if (match && !/\b(before|after|during|when|because|although|but|and)\b/i.test(match[2])) return { subject: subjectName(match[1]), relation: 'birthplace', object: 'birthplace', value: normalize(match[2]), rawValue: match[2], positive: true,
+    start: value.lastIndexOf(match[2]), end: value.length, opposite: null, transition: false };
+  match = value.match(new RegExp(`^${name}\\s+(does not have|did not have|does not hold|did not hold|does not carry|did not carry|does not own|did not own|has|had|holds|held|carries|carried|owns|owned|lost|dropped|recovered|found|regained)\\s+(the\\s+.+)$`, 'u'));
+  if (!match) {
+    const pocket = value.match(new RegExp(`^(The\\s+.+?)\\s+(remains|is|was)\\s+in\\s+${name}['’]s\\s+(?:pocket|hand|bag)$`, 'u'));
+    if (!pocket) return null;
+    return { subject: subjectName(pocket[3]), relation: 'possession', object: normalize(pocket[1]), positive: true, start: value.indexOf(pocket[2], pocket[1].length),
+      end: value.indexOf(pocket[2], pocket[1].length) + pocket[2].length, opposite: pocket[2] === 'was' ? 'was not' : 'is not', transition: false };
+  }
+  const verb = match[2], negative = /^(does not|did not|lost|dropped)/u.test(verb);
+  const opposites = { has: 'does not have', had: 'did not have', holds: 'does not hold', held: 'did not hold', carries: 'does not carry', carried: 'did not carry', owns: 'does not own', owned: 'did not own',
+    'does not have': 'has', 'did not have': 'had', 'does not hold': 'holds', 'did not hold': 'held', 'does not carry': 'carries', 'did not carry': 'carried', 'does not own': 'owns', 'did not own': 'owned' };
+  return { subject: subjectName(match[1]), relation: 'possession', object: normalize(match[3]), positive: !negative,
+    start: value.indexOf(verb, match[1].length), end: value.indexOf(verb, match[1].length) + verb.length, opposite: opposites[verb] || null,
     transition: ['lost', 'dropped', 'recovered', 'found', 'regained'].includes(verb) };
 }
 const same = (a, b) => a && b && a.subject === b.subject && a.relation === b.relation && a.object === b.object;
 function supportedFact(fact) {
   const claim = parseStatement(fact.claim), evidence = parseStatement(fact.evidence.quote);
-  return same(claim, evidence) && claim.positive === evidence.positive && !caution(fact.claim) && !caution(fact.evidence.quote) ? claim : null;
+  return same(claim, evidence) && claim.positive === evidence.positive && claim.value === evidence.value && !caution(fact.claim) && !caution(fact.evidence.quote) ? claim : null;
 }
 function candidate(workspace, run, fact, target) {
   const reference = supportedFact(fact);
@@ -109,7 +134,8 @@ function candidate(workspace, run, fact, target) {
   if (caution(target.text)) return { reason: 'Dialogue, uncertain narration, or time/viewpoint cues may explain the change.' };
   for (const sentence of sentences(target.text)) {
     const statement = parseStatement(sentence.text);
-    if (!same(reference, statement) || statement.positive === reference.positive) continue;
+    if (!same(reference, statement) || (reference.value === undefined ? statement.positive === reference.positive : statement.value === reference.value)) continue;
+    if (reference.value !== undefined) statement.opposite = reference.rawValue;
     if (statement.transition || !statement.opposite) return { reason: 'Explicit state-changing event may be intentional.' };
     return { sentence, statement, reference };
   }
@@ -142,10 +168,10 @@ export function advanceReview(workspace, runId, now = Date.now()) {
     const result = candidate(workspace, run, fact, target);
     if (result.reason) { abstain(run, result.reason); continue; }
     const targetEvidence = { revisionId: revision.id, paragraphVersionId: target.id, start: result.sentence.start, end: result.sentence.end, quote: result.sentence.text };
-    const type = result.reference.relation === 'possession' ? 'possession' : 'direct_negation', key = signature(fact.id, targetEvidence, type);
+    const type = result.reference.relation === 'ability' ? 'direct_negation' : result.reference.relation, key = signature(fact.id, targetEvidence, type);
     if (workspace.reviewExceptions.some(e => run.exceptionIds.includes(e.id) && e.signature === key)) { abstain(run, 'Writer marked this exact conflict intentional on this branch.'); continue; }
     const sourceIndex = revision.paragraphVersionIds.indexOf(fact.evidence.paragraphVersionId), targetIndex = revision.paragraphVersionIds.indexOf(target.id);
-    const relevant = revision.paragraphVersionIds.slice(sourceIndex + 1, targetIndex).map(id => versions.get(id)).filter(p => normalize(p.text).includes(result.reference.subject) && normalize(p.text).includes(result.reference.object));
+    const relevant = revision.paragraphVersionIds.slice(sourceIndex + 1, targetIndex).map(id => versions.get(id)).filter(p => normalize(p.text).includes(result.reference.subject) && (['attribute', 'birthplace', 'knowledge'].includes(result.reference.relation) || normalize(p.text).includes(result.reference.object)));
     const context = relevant.slice(0, 5);
     if (!charge(run, 'retrieve_passages', [fact.evidence.revisionId, fact.evidence.paragraphVersionId, target.id, ...context.map(p => p.id)], bytes(fact.evidence.quote) + bytes(target.text) + context.reduce((sum, p) => sum + bytes(p.text), 0), tick())) return;
     if (relevant.length > 5) { abstain(run, 'Relevant context exceeds the five-passage checking window.'); continue; }
@@ -154,7 +180,7 @@ export function advanceReview(workspace, runId, now = Date.now()) {
     const replacement = target.text.slice(0, result.sentence.start) + replacementSentence + target.text.slice(result.sentence.end);
     if (!charge(run, 'propose_patch', [target.id], bytes(replacement), tick())) return;
     run.findings.push({ id: uid(), signature: key, type, factId: fact.id, sourceEvidence: clone(fact.evidence), targetEvidence,
-      explanation: type === 'possession' ? 'The passage states the opposite possession state from an approved fact, with no supported intervening change found.' : 'The passage directly reverses an approved can/cannot statement with the same subject and condition.',
+      explanation: type === 'possession' ? 'The passage states the opposite possession state from an approved fact, with no supported intervening change found.' : type === 'direct_negation' ? 'The passage directly reverses an approved can/cannot statement with the same subject and condition.' : `The passage changes an explicit approved ${type} statement for the same named character. No supported explanation was found in the checked context.`,
       uncertainty: 'Possible conflict. Artistic intent, chronology, or context may justify the difference; review both passages.',
       patch: { baseRevisionId: revision.id, paragraphId: target.paragraphId, paragraphVersionId: target.id, expectedText: target.text, replacement },
       decision: 'pending', reason: '', appliedRevisionId: null, appliedReplacement: null });
@@ -239,7 +265,7 @@ export function validateReviews(workspace) {
     if (estimated !== run.counters.estimatedTokens || !Array.isArray(run.findings) || run.findings.length > run.settings.maxFindings) fail('invalid review findings or usage.');
     const signatures = new Set();
     for (const f of run.findings) {
-      if (!shape(f, ['id', 'signature', 'type', 'factId', 'sourceEvidence', 'targetEvidence', 'explanation', 'uncertainty', 'patch', 'decision', 'reason', 'appliedRevisionId', 'appliedReplacement']) || !str(f.id, 100, true) || findingIds.has(f.id) || !['possession', 'direct_negation'].includes(f.type) || !run.factIds.includes(f.factId) ||
+      if (!shape(f, ['id', 'signature', 'type', 'factId', 'sourceEvidence', 'targetEvidence', 'explanation', 'uncertainty', 'patch', 'decision', 'reason', 'appliedRevisionId', 'appliedReplacement']) || !str(f.id, 100, true) || findingIds.has(f.id) || !['possession', 'direct_negation', 'knowledge', 'attribute', 'birthplace'].includes(f.type) || !run.factIds.includes(f.factId) ||
           !str(f.explanation, 1000, true) || !str(f.uncertainty, 500, true) || !['pending', 'applied', 'dismissed', 'intentional'].includes(f.decision) || !str(f.reason, 500)) fail('invalid finding record.');
       findingIds.add(f.id); validateEvidence(workspace, f.sourceEvidence); validateEvidence(workspace, f.targetEvidence);
       const fact = workspace.memoryFacts.find(fact => fact.id === f.factId), target = workspace.paragraphVersions.find(p => p.id === f.targetEvidence.paragraphVersionId);

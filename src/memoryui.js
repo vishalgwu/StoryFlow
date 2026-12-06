@@ -1,4 +1,6 @@
-import { CATEGORIES, visibleFacts, evidenceState, assembleContext } from './memory.js';
+import { validateSemanticResult } from './retrieval.js';
+import { createSummaryUI } from './summaryui.js';
+import { CATEGORIES, visibleFacts, evidenceState, assembleContext, semanticRequest } from './memory.js';
 const $ = id => document.getElementById(id);
 const node = (tag, text) => { const result = document.createElement(tag); if (text !== undefined) result.textContent = text; return result; };
 const namedInput = (form, label, value, type = 'text') => {
@@ -14,13 +16,14 @@ const select = (form, label, values, value) => {
   input.value = value; wrapper.append(input); form.append(wrapper); return input;
 };
 const names = raw => raw.split(',').map(v => v.trim()).filter(Boolean);
-export function createMemoryUI({ getEditor, canMutate, onMutation, onError }) {
+export function createMemoryUI({ getEditor, canMutate, onMutation, onError, getAIConfig = () => null, getAccessCode = () => '' }) {
   let page = 0, lastRevision = null, lastProject = null, lastStamp = null, lastBranch = null;
   const formDrafts = new Map();
+  let semantic = null, semanticBusy = false, semanticAbort = null;
   const stalePreview = () => { if (!$('memory-context').hidden) $('memory-context-status').textContent = 'Context preview is from an earlier draft, memory decision, or setting. Prepare context again for the next request. Captured sample context remains inspectable separately.'; };
-  for (const id of ['memory-query', 'memory-time', 'memory-viewpoint', 'memory-budget']) $(id).addEventListener('input', stalePreview);
+  for (const id of ['memory-query', 'memory-time', 'memory-viewpoint', 'memory-budget', 'memory-summaries']) $(id).addEventListener('input', stalePreview);
   const safe = action => { try { if (!canMutate()) return; const message = action(); onMutation(); if (message) $('memory-status').textContent = message; if (!document.activeElement || document.activeElement === document.body) $('memory-status').focus(); } catch (error) { onError(error); } };
-  const options = () => ({ query: $('memory-query').value, narrativeTime: Number($('memory-time').value), viewpoint: $('memory-viewpoint').value.trim(), budget: Number($('memory-budget').value) });
+  const options = () => ({ query: $('memory-query').value, narrativeTime: Number($('memory-time').value), viewpoint: $('memory-viewpoint').value.trim(), budget: Number($('memory-budget').value), useSummaries: $('memory-summaries').checked });
   function showEvidence(fact) {
     const workspace = getEditor().workspace, evidence = fact.evidence;
     const passage = workspace.paragraphVersions.find(p => p.id === evidence.paragraphVersionId);
@@ -48,7 +51,38 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError }) {
     }
     $('memory-context-text').textContent = context.prompt || 'No context prepared because required locked constraints exceed the budget.';
   }
-  function prepare() { const context = assembleContext(getEditor().workspace, options()); showContext(context); return context; }
+  function prepare() {
+    const w = getEditor().workspace, settings = options(), key = semanticRequest(w, settings).key;
+    const context = assembleContext(w, { ...settings, semantic: semantic?.key === key ? semantic.result : null });
+    showContext(context); return context;
+  }
+  const summaries = createSummaryUI({ getEditor, canMutate, getOptions: options, getContext: prepare, onMutation, onError, inspectFact: showEvidence });
+  $('memory-semantic').onclick = async () => {
+    if ($('memory-semantic').disabled) return;
+    const code = getAccessCode();
+    if (code.length < 24 || code.startsWith('sk-')) { onError(new Error('Open AI writing and enter the private studio access code first, never an API key.')); return; }
+    try {
+      const w = getEditor().workspace, settings = options();
+      if (assembleContext(w, settings).status !== 'ready') throw new Error('Resolve the locked-fact context budget before semantic lookup.');
+      const snapshot = semanticRequest(w, settings);
+      if (!snapshot.request.query || !snapshot.request.items.length) throw new Error('Add a query and approve eligible memory facts before semantic lookup.');
+      if (semantic?.key === snapshot.key) { prepare(); $('memory-semantic-status').textContent = 'Reused the current semantic snapshot. No new model request or charge was made.'; return; }
+      semantic = null;
+      semanticBusy = true; semanticAbort = new AbortController(); updateControls();
+      $('memory-semantic-status').textContent = 'Embedding approved, in-scope facts and the query. Local retrieval stays available.';
+      const response = await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${code}` }, body: JSON.stringify(snapshot.request), signal: semanticAbort.signal });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Semantic lookup failed.');
+      validateSemanticResult(result, snapshot.request.items);
+      if (snapshot.key !== semanticRequest(getEditor().workspace, options()).key) throw new Error('The story, query or memory scope changed. Semantic results were discarded; run lookup again.');
+      semantic = { key: snapshot.key, result };
+      $('memory-semantic-status').textContent = `${result.model} · ${result.rankings.length} eligible facts · ${result.inputTokens ?? 'unavailable'} input tokens · ${result.durationMs} ms · ${result.estimatedCostUsd === null ? 'cost unavailable' : '$' + result.estimatedCostUsd.toFixed(6) + ' USD estimated at recorded list price'}. Reused while this draft, query and scope stay unchanged; captured in subsequent writing context.`;
+      prepare();
+    } catch (error) {
+      $('memory-semantic-status').textContent = error.name === 'AbortError' ? 'Semantic lookup stopped. Charges may still apply; final usage is unavailable.' : 'Semantic lookup unavailable. Local BM25 retrieval remains available.';
+      if (error.name !== 'AbortError') onError(error);
+    } finally { semanticBusy = false; semanticAbort = null; updateControls(); }
+  };
+  $('memory-semantic-stop').onclick = () => semanticAbort?.abort();
   $('memory-prepare').onclick = () => { try { prepare(); } catch (error) { onError(error); } };
   $('memory-extract').onclick = () => safe(() => `${getEditor().extractFacts(null, Number($('memory-time').value))} local candidates proposed. Review the evidence before approval.`);
   $('memory-propose').onclick = () => safe(() => {
@@ -109,6 +143,9 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError }) {
     return article;
   }
   function updateControls() {
+    summaries.updateControls();
+    $('memory-semantic').disabled = !canMutate() || semanticBusy || !getAIConfig()?.configured;
+    $('memory-semantic-stop').disabled = !semanticBusy;
     const disabled = !canMutate();
     for (const id of ['memory-extract', 'memory-propose']) $(id).disabled = disabled;
     for (const button of $('memory-cards').querySelectorAll('button[data-mutation]')) button.disabled = disabled || button.dataset.stale === 'true';
@@ -126,8 +163,8 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError }) {
     }
     if (lastProject && lastProject !== workspace.id) formDrafts.clear();
     while (formDrafts.size > 100) formDrafts.delete(formDrafts.keys().next().value);
-    const stamp = `${workspace.id}:${branch.id}:${branch.headRevisionId}:${branch.memoryFactIds.join(',')}`;
-    if (lastStamp !== null && stamp !== lastStamp) stalePreview();
+    const stamp = `${workspace.id}:${branch.id}:${branch.headRevisionId}:${branch.memoryFactIds.join(',')}:${branch.summaryIds.join(',')}`;
+    if (lastStamp !== null && stamp !== lastStamp) { stalePreview(); if (semantic && semantic.key !== semanticRequest(workspace, options()).key) $('memory-semantic-status').textContent = 'Semantic snapshot is from an earlier draft/scope. Run lookup again; prepare uses local retrieval until refreshed.'; }
     if (lastBranch !== null && lastBranch !== branch.id) {
       page = 0; $('memory-context').hidden = true; $('memory-evidence').hidden = true;
       $('memory-included').replaceChildren(); $('memory-omitted').replaceChildren(); $('memory-context-text').textContent = '';
@@ -144,6 +181,7 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError }) {
       $('memory-evidence').hidden = true;
       if (lastProject !== workspace.id) { page = 0; $('memory-context').hidden = true; }
     }
+    summaries.render();
     const all = visibleFacts(workspace), filter = $('memory-filter').value;
     const facts = all.filter(f => filter === 'all' ? true : filter === 'stale' ? evidenceState(workspace, f).stale : f.status === filter);
     page = Math.min(page, Math.max(0, Math.ceil(facts.length / 25) - 1));

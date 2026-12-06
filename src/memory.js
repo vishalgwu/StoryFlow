@@ -1,3 +1,5 @@
+import { rankMemory, validateSemanticResult } from './retrieval.js';
+import { eligibleSummaries, summaryBlock } from './summaries.js';
 const copy = value => structuredClone(value);
 const id = () => crypto.randomUUID();
 const fail = message => { throw new Error(`Invalid story memory: ${message}`); };
@@ -152,7 +154,7 @@ function eligible(fact, workspace, revisionId, time, viewpoint) {
   } else if (!fact.readerKnows) return 'Not established for the reader.';
   return null;
 }
-export function assembleContext(workspace, { query = '', narrativeTime = 0, viewpoint = '', budget = 4096 } = {}) {
+export function assembleContext(workspace, { query = '', narrativeTime = 0, viewpoint = '', budget = 4096, semantic = null, useSummaries = false } = {}) {
   if (!string(query, 500) || !string(viewpoint, 80) || !Number.isSafeInteger(narrativeTime) || narrativeTime < 0 || narrativeTime > 1_000_000 || !Number.isSafeInteger(budget) || budget < 256 || budget > 16000) fail('invalid retrieval settings.');
   const branch = currentBranch(workspace), revision = workspace.revisions.find(r => r.id === branch.headRevisionId);
   const versions = new Map(workspace.paragraphVersions.map(p => [p.id, p]));
@@ -164,11 +166,17 @@ export function assembleContext(workspace, { query = '', narrativeTime = 0, view
   for (const fact of visibleFacts(workspace)) {
     const reason = eligible(fact, workspace, revision.id, narrativeTime, viewpoint);
     if (reason) { context.omitted.push({ factId: fact.id, reason }); continue; }
-    const words = expanded(fact.claim + ' ' + fact.entities.join(' '));
-    const overlap = [...search].filter(w => words.has(w)).length;
-    const entities = fact.entities.filter(name => (query || recent.map(id => versions.get(id).text).join(' ')).toLowerCase().includes(name.toLowerCase())).length;
-    candidates.push({ fact, score: overlap + entities * 5, reason: fact.locked ? 'Locked approved fact.' : entities ? 'Relevant entity and keyword overlap.' : overlap ? 'Keyword or local synonym overlap.' : 'Approved background fact.' });
+    candidates.push({ fact });
   }
+  if (semantic) validateSemanticResult(semantic, candidates.map(c => ({ id: c.fact.id })));
+  const ranks = rankMemory(candidates.map(c => c.fact), [...search].join(' '), semantic);
+  for (const candidate of candidates) { const rank = ranks.find(r => r.fact.id === candidate.fact.id); candidate.score = rank.score; candidate.reason = candidate.fact.locked ? 'Locked approved fact.' : rank.reason; }
+  if (semantic) {
+    validateSemanticResult(semantic, candidates.map(c => ({ id: c.fact.id })));
+    if (semantic.query !== retrievalQuery(workspace, { query })) fail('semantic query is stale.');
+    context.retrieval = copy(semantic);
+  }
+  if (useSummaries) context.summaryIds = [];
   candidates.sort((a, b) => Number(b.fact.locked) - Number(a.fact.locked) || b.score - a.score || b.fact.validFrom - a.fact.validFrom || a.fact.id.localeCompare(b.fact.id));
   const lockedText = context.prompt + candidates.filter(c => c.fact.locked).map(c => factBlock(c.fact)).join('');
   context.requiredTokens = estimateTokens(lockedText);
@@ -177,7 +185,20 @@ export function assembleContext(workspace, { query = '', narrativeTime = 0, view
     candidates.forEach(c => context.omitted.push({ factId: c.fact.id, reason: 'Required instructions and locked constraints exceed the budget; no request prepared.' }));
     return context;
   }
+  const covered = new Set();
+  if (useSummaries) {
+    const summaries = eligibleSummaries(workspace, { narrativeTime, viewpoint }, candidates.map(c => c.fact));
+    summaries.sort((a, b) => b.factIds.reduce((n, id) => n + candidates.find(c => c.fact.id === id).score, 0) - a.factIds.reduce((n, id) => n + candidates.find(c => c.fact.id === id).score, 0));
+    for (const summary of summaries) {
+      const addition = summaryBlock(workspace, summary);
+      if (estimateTokens(lockedText + addition) > budget) continue;
+      context.prompt += addition; context.summaryIds.push(summary.id);
+      for (const id of summary.factIds) { const fact = workspace.memoryFacts.find(f => f.id === id); covered.add(id); context.included.push({ factId: id, claim: fact.claim, reason: `Approved extractive recap ${summary.id}; eligible source fact.` }); }
+      break;
+    }
+  }
   for (const candidate of candidates) {
+    if (covered.has(candidate.fact.id)) continue;
     const addition = factBlock(candidate.fact);
     if (estimateTokens(context.prompt + addition) <= budget) {
       context.prompt += addition; context.included.push({ factId: candidate.fact.id, claim: candidate.fact.claim, reason: candidate.reason });
@@ -198,13 +219,16 @@ export function assembleContext(workspace, { query = '', narrativeTime = 0, view
 export function validateContextRecord(context) {
   if (context === null) return;
   const keys = ['projectId', 'branchId', 'baseRevisionId', 'query', 'narrativeTime', 'viewpoint', 'budget', 'estimator', 'status', 'estimatedTokens', 'requiredTokens', 'prompt', 'included', 'omitted', 'passages'];
-  if (!shape(context, keys) || ![context.projectId, context.branchId, context.baseRevisionId].every(v => string(v, 100, true)) ||
+  const optional = ['summaryIds', 'retrieval'].filter(key => Object.hasOwn(context || {}, key));
+  if (!shape(context, [...keys, ...optional]) || ![context.projectId, context.branchId, context.baseRevisionId].every(v => string(v, 100, true)) ||
       !string(context.query, 500) || !string(context.viewpoint, 80) || !Number.isSafeInteger(context.narrativeTime) || context.narrativeTime < 0 || context.narrativeTime > 1_000_000 ||
       !Number.isSafeInteger(context.budget) || context.budget < 256 || context.budget > 16000 || context.estimator !== 'UTF-8 bytes as conservative token upper bound' ||
       !['ready', 'blocked'].includes(context.status) || !string(context.prompt, 16000) || !Number.isSafeInteger(context.requiredTokens) || context.requiredTokens < 0 ||
       context.estimatedTokens !== estimateTokens(context.prompt) || context.estimatedTokens > context.budget ||
       !Array.isArray(context.included) || !Array.isArray(context.omitted) || !Array.isArray(context.passages) || context.included.length + context.omitted.length > 500 || context.passages.length > 3 ||
       (context.status === 'blocked' && (context.prompt || context.included.length || context.passages.length || context.requiredTokens <= context.budget))) fail('invalid context manifest.');
+  if (context.summaryIds !== undefined && (!Array.isArray(context.summaryIds) || context.summaryIds.length > 1 || !context.summaryIds.every(id => string(id, 100, true)) || context.status === 'blocked' && context.summaryIds.length)) fail('invalid summary manifest.');
+  if (context.retrieval !== undefined) validateSemanticResult(context.retrieval, context.retrieval.rankings || []);
   const seen = new Set();
   for (const item of context.included) {
     if (!shape(item, ['factId', 'claim', 'reason']) || !string(item.factId, 100, true) || seen.has(item.factId) || !string(item.claim, 1000, true) || !string(item.reason, 200, true)) fail('invalid inclusion manifest.');
@@ -230,11 +254,24 @@ export function validateContext(context, workspace, branchId = null) {
     while (fact && !decisions.has(fact.id)) { decisions.add(fact.id); fact = facts.get(fact.previousId); }
   }
   let expected = contextInstructions(context.viewpoint, context.narrativeTime);
+  const covered = new Set(), summaryHistory = new Set();
+  for (const id of workspace.branches.find(b => b.id === context.branchId).summaryIds || []) {
+    let summary = workspace.memorySummaries.find(s => s.id === id);
+    while (summary && !summaryHistory.has(summary.id)) { summaryHistory.add(summary.id); summary = workspace.memorySummaries.find(s => s.id === summary.previousId); }
+  }
+  for (const id of context.summaryIds || []) {
+    const summary = workspace.memorySummaries.find(s => s.id === id);
+    if (!summary || !summaryHistory.has(id) || summary.status !== 'accepted' || !past.has(summary.createdAtRevisionId) || summary.narrativeTime !== context.narrativeTime || summary.viewpoint.toLowerCase() !== context.viewpoint.toLowerCase() || summary.factIds.some(id => !context.included.some(f => f.factId === id) || facts.get(id)?.locked)) fail('wrong-scope summary manifest.');
+    expected += summaryBlock(workspace, summary); summary.factIds.forEach(id => covered.add(id));
+  }
+  if (context.retrieval) {
+    if (context.retrieval.query !== retrievalQuery(workspace, context, context.baseRevisionId) || context.retrieval.rankings.some(r => ![...context.included, ...context.omitted].some(i => i.factId === r.id) || !facts.has(r.id) || eligible(facts.get(r.id), workspace, context.baseRevisionId, context.narrativeTime, context.viewpoint))) fail('wrong-scope semantic ranking.');
+  }
   for (const item of context.included) {
     const fact = facts.get(item.factId);
     if (!fact || !decisions.has(fact.id) || item.claim !== fact.claim || !owners.has(fact.scopeBranchId) || !past.has(fact.createdAtRevisionId) || !roots.has(fact.rootId) ||
         eligible(fact, workspace, context.baseRevisionId, context.narrativeTime, context.viewpoint)) fail('unapproved or wrong-scope context fact.');
-    expected += factBlock(fact);
+    if (!covered.has(fact.id)) expected += factBlock(fact);
   }
   for (const item of context.omitted) {
     const fact = facts.get(item.factId);
@@ -248,4 +285,18 @@ export function validateContext(context, workspace, branchId = null) {
     expected += `\nPASSAGE ${passage.id}: ${passage.text.slice(item.start, item.end)}\n`;
   }
   if (context.status === 'ready' && context.prompt !== expected) fail('context text does not match its evidence manifest.');
+}
+
+export function eligibleFacts(workspace, { narrativeTime = 0, viewpoint = '' } = {}) {
+  const head = currentBranch(workspace).headRevisionId;
+  return visibleFacts(workspace).filter(f => !eligible(f, workspace, head, narrativeTime, viewpoint));
+}
+export function retrievalQuery(workspace, { query = '' } = {}, revisionId = currentBranch(workspace).headRevisionId) {
+  const head = workspace.revisions.find(r => r.id === revisionId);
+  return query.trim() || head.paragraphVersionIds.slice(-3).map(id => workspace.paragraphVersions.find(p => p.id === id).text).join(' ').slice(-500).trim();
+}
+export function semanticRequest(workspace, options = {}) {
+  const query = retrievalQuery(workspace, options), facts = eligibleFacts(workspace, options);
+  const items = facts.map(f => ({ id: f.id, text: `${f.claim}\nEntities: ${f.entities.join(', ')}`.trim().slice(0, 2000) }));
+  return { request: { query, items }, key: JSON.stringify([workspace.id, currentBranch(workspace).id, currentBranch(workspace).headRevisionId, options.narrativeTime || 0, options.viewpoint || '', query, items]) };
 }

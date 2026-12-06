@@ -1,3 +1,14 @@
+# v0.12.0 — semantic memory, approved recaps and broader continuity checks
+
+- Local BM25/entity/synonym ranking, plus explicit opt-in OpenAI embedding lookup. Scoped requests use the same approval/evidence/time/knowledge filters as generation; hybrid cosine/BM25 scores are cached for an unchanged source/query/scope, never silently refreshed. Late results are discarded and failures preserve the local path.
+- Bounded authenticated `/api/memory` uses the existing server credentials, fixed `text-embedding-3-small`, 256 dimensions, no retries, a 20-second timeout and per-instance concurrency/cooldown. Only ranking/usage/timing/dated estimated-price metadata is returned, not vectors or credentials. The installed SDK adapter is tested with mocked embedding responses.
+- Source-versioned extractive recaps of 2–20 approved unlocked facts. Writer approval is required before optional compaction; locked facts remain explicit. Recap decisions are branch-local and survive export/import; source edits or fact changes make them stale. Workspace schema 7 migrates schemas 1–6 without invented recaps.
+- Review adds explicit knowledge, eye/hair color and birthplace conflicts, limited honorific normalization, positive pocket/hand/bag possession paraphrases and negative possession verbs. Learning, contacts/dye/disguise, revelations, dialogue and chronology cues preserve abstention. Repairs still require explicit approval with exact citations.
+
+Validation: 114 Node tests, 46 development fixtures and 82 Chrome browser scenarios. Expanded continuity fixtures: 13 TP, 0 FP, 2 FN, 21 TN; exact citations. The original 20-case subset improves from 6 to 8 detected conflicts; pronouns and general world rules remain unsupported. These author-designed cases are not held-out fiction or proof of general accuracy. No paid inference or real-model retrieval-quality study was performed.
+
+---
+
 # v0.11.0 — permanent AI history and usage reporting
 
 - Every new validated AI request is checkpointed before sending and retained independently of the current proposal. Exact prompt/version, provider/model, directions, draft/passage, context, cursor, steering, settings, original output, errors and acceptance links survive reload and project export/import.
