@@ -101,7 +101,9 @@ test('release journey preserves original branch, approved memory, repairs and po
   await page.reload(); await saved(page);
   await expect(page.getByRole('textbox', { name: 'PASSAGE 2', exact: true })).toHaveValue('Elara searched for the missing key.');
   page.on('dialog', dialog => dialog.accept());
-  await page.getByRole('button', { name: 'New project', exact: true }).click(); await saved(page);
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await expect(page.locator('#title')).toHaveValue('Untitled story');
+  await expect(page.locator('#new-story')).toBeEnabled(); await saved(page);
   await page.locator('#file').setInputFiles({ name: 'release.json', mimeType: 'application/json', buffer: bytes }); await saved(page);
   await expect(page.locator('#branch-select')).toHaveValue(workspace.activeBranchId);
   await expect(page.getByRole('textbox', { name: 'PASSAGE 2', exact: true })).toHaveValue('Elara searched for the missing key.');

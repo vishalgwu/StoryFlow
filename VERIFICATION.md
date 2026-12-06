@@ -1,3 +1,11 @@
+# v0.14.0: comparison workflow, pilot and walkthrough
+
+The executable study, analysis, blind-rating checks and technical pilot are documented in [Phase 5](docs/phase5-study.md). [Browser/manual evidence](docs/manual-testing.md) distinguishes automated cross-engine cases from native zoom inspection and unperformed assistive-technology sessions. [Walkthrough](docs/release-walkthrough.md) includes the real rendered screenshots and a portable original-fiction project.
+
+Validation: 117 Node tests, 46 existing development fixtures, 3 original-story technical probes with 12 seeded review ablations, 97 full Chrome browser cases and 36 release/study matrix cases across Chrome, Edge, Firefox and WebKit on Windows. A separate Linux Chrome CI run verifies main after push. No independent writers, real model generations or quality-improvement results were collected. The original Phase 5 study gate stays open until those results and human accessibility checks exist.
+
+---
+
 # v0.13.0: story deletion lifecycle
 
 The deletion tests exercise the real browser IndexedDB and UI. Ten cases cover selected-story confirmation/cancellation; active, inactive and final-story deletion; populated AI/memory/recap/review records and import recovery; legacy Undo/Redo and foreign proposals; atomic rollback after an injected storage failure; stale checkpoint rejection; confirmed backup restoration; read-only-tab invalidation; corrupt-replacement preservation; and mobile layout/axe accessibility.

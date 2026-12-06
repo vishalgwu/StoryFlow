@@ -1,0 +1,34 @@
+{
+  "collectedAt": "2026-12-06T21:20:52.680Z",
+  "platform": "win32",
+  "node": "v24.14.1",
+  "playwright": "1.65.1",
+  "method": "16 release checks passed across four engines; final 20 study/walkthrough checks passed across the same engines, including the request-count guard. 36 distinct matrix cases; no paid inference.",
+  "engines": [
+    {
+      "name": "Chrome",
+      "version": "158.0.8127.108",
+      "scenariosPassed": 9,
+      "scenariosTotal": 9
+    },
+    {
+      "name": "Edge",
+      "version": "158.0.4370.61",
+      "scenariosPassed": 9,
+      "scenariosTotal": 9
+    },
+    {
+      "name": "Firefox",
+      "version": "159.0",
+      "scenariosPassed": 9,
+      "scenariosTotal": 9
+    },
+    {
+      "name": "WebKit Windows port",
+      "version": "27.2",
+      "scenariosPassed": 9,
+      "scenariosTotal": 9
+    }
+  ],
+  "limitations": "Windows WebKit is not Safari. Automated tests are not human screen-reader or first-use testing."
+}

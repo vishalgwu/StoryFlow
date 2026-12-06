@@ -1,3 +1,15 @@
+# v0.14.0 — Phase 5 comparison workflow and internal pilot
+
+- Counterbalanced prompt-box/visual comparison page with three original stories, emphasis strengths, repeated samples, opt-in generation, captured requests/settings/usage, failure/retry retention, control/acceptance ratings and private export. No automatic paid experiment.
+- Analysis and blind-reader export/rating tools preserve missing costs, paired comparability and reader disagreement. Study records are memory-only; exports are private and Git-ignored by default location.
+- Reproducible original-story technical pilot, with memory/recovery probes and seeded review ablations. Zero human participants and zero live model requests; no quality benefit is claimed.
+- Public release walkthrough and downloadable annotated branch/memory/steering/review project, plus reproducible local screenshots. Contrast, skip-link tab stops and cross-engine decision focus fixed from observed failures.
+- Four-engine release/study matrix and native comparison-page browser zoom inspection. Playwright WebKit on Windows is not Safari; human screen-reader and writer-study gates stay open.
+
+Validation: 117 Node tests, 46 existing fixtures, three technical pilot stories, 97 Chrome browser cases and 36 matrix cases. No paid inference. See the protocol and manual-testing record for methods, limitations and remaining owner/tester work.
+
+---
+
 # v0.13.0 -- individual-story deletion and associated-data cleanup
 
 - Visible Delete story action beside the library selector, with confirmation identifying the selected story and explaining permanent local deletion.

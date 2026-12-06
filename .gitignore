@@ -216,6 +216,7 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
+evaluation/private/
 
 # Ruff stuff:
 .ruff_cache/

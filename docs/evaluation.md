@@ -1,3 +1,13 @@
+# Phase 5 internal technical pilot — v0.14.0
+
+The [study protocol](phase5-study.md), [raw technical observations](../evaluation/pilot-results.json), [manual/browser record](manual-testing.md) and [release walkthrough](release-walkthrough.md) are now available. `/study.html` implements counterbalanced prompt/visual tasks, captured settings/usage, all retries, control/acceptance ratings and private exports. Analysis and blind-reader tooling report missing data and disagreement.
+
+The owner selected original test stories for an internal pilot. Three original openings pass distant retrieval, sibling isolation, source invalidation and recovery checks. Twelve seeded memory-on/off review probes produce the expected 3 supported conflicts and 3 safe non-conflicts with memory, and no findings without it. These are author-created grammar checks, not held-out real-world accuracy. The existing 46 development fixtures remain unchanged.
+
+**Collected independent writers: 0. Real-model requests: 0.** Model quality, perceived-control gains, reader preferences and invoice charges remain unmeasured. Local credentials were absent at inspection. The prepared 24-trial plan is not 24 completed generations. No whole-project or original Phase 5 human-study completion is claimed.
+
+---
+
 # Current development evaluation — v0.12.0
 
 `npm run evaluate` exercises the actual domain/context/review code with 36 continuity cases and 10 memory-eligibility cases. The deterministic report is committed in `evaluation/baseline.json`; changed outcomes fail checks until reviewed. The expanded set adds explicit appearance, birthplace, knowledge and negative-possession patterns with learning, contacts, dye, dialogue, revelation and same-state controls. The existing limited title/pocket cases now produce findings. No findings are automatically applied.

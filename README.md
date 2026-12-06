@@ -6,9 +6,9 @@ A local-first writing studio for individual fiction writers: edit safely, explor
 
 ## Project status
 
-**Version: 0.13.0. Goal audit: December 5, 2026.**
+**Version: 0.14.0. Goal audit: December 6, 2026.**
 
-The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering controls are implemented; their comparison study is still missing, and memory now includes optional embedding retrieval and approved extractive recaps; continuity review remains a conservative local rules engine. There is no measured whole-project completion percentage.
+The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering controls and a counterbalanced comparison workflow are implemented; an original-story technical pilot is recorded, but live-model and independent-writer outcomes are uncollected, and memory now includes optional embedding retrieval and approved extractive recaps; continuity review remains a conservative local rules engine. There is no measured whole-project completion percentage.
 
 OpenAI continuation and passage rewriting are implemented behind a server-side API, but a real account/model writing test has not been completed. At this audit, the production API reported:
 
@@ -241,14 +241,14 @@ The shared studio code, one-active-request guard and ten-second cooldown protect
 
 | Evidence | Current result | What it does not establish |
 | --- | --- | --- |
-| `npm run check` | Syntax/build-integrity checks, 114 Node tests and 46 evaluation fixtures | Real account permissions, model quality or whole-product completion |
-| Browser regression suite | 92 scenarios in the current Chrome regression suite | Every browser/device or a human usability study |
+| `npm run check` | Syntax/build-integrity checks, 117 Node tests, 46 development fixtures and a three-story technical pilot | Real account permissions, model quality or whole-product completion |
+| Browser regression suite | 97 scenarios in the Chrome regression suite; 36 release/study checks across four Windows browser engines | Every browser/device or a human usability study |
 | Continuity development fixtures | 36 cases: 13 TP, 0 FP, 2 FN, 21 TN; precision 100%, recall 86.7%; emitted citations exact | General continuity accuracy; cases are synthetic and known during development |
 | Memory development fixtures | 10/10 expected inclusion decisions | Semantic ranking quality or retrieval performance on real fiction |
 | OpenAI transport/UI tests | Mock responses, including the real SDK decoding OpenAI Responses events | A successful billed request with the owner's key |
 | Accessibility | Axe audits, keyboard paths, 320px reflow, enlarged CSS fonts and reduced-motion checks | WCAG certification or completed screen-reader/browser-zoom studies |
 
-Current browser evidence covers Chrome on Windows and the installed Chrome channel in Linux CI. Safari/Firefox, VoiceOver/NVDA combinations and representative long-project performance still need dedicated verification. OpenAI is the only implemented live provider; the local Demo sample is not another model provider.
+Browser evidence covers Chrome/Edge, Playwright Firefox and the Windows WebKit port, plus Chrome in Linux CI. WebKit is not actual Safari. Native Chrome inspection covers comparison-page setup at 200%/400% zoom. VoiceOver/NVDA, actual Safari and representative long-project performance still need dedicated verification; see [manual-testing evidence](docs/manual-testing.md). OpenAI is the only implemented live provider; the local Demo sample is not another model provider.
 
 Run checks with no paid inference:
 
@@ -267,6 +267,8 @@ npm run test:browser
 
 Alternatively, install Playwright Chromium with `npx playwright install --with-deps chromium` and run `STORYFLOW_SERVE_DIST=1 npm run test:browser` on a compatible Unix shell. CI uses the runner's installed Chrome to avoid an unnecessary browser-package download. Browser test servers clear AI credentials; regression tests do not spend real API credits. Reports are ignored locally and retained by CI for seven days.
 
+Try the [release walkthrough](https://storyflow-virid.vercel.app/walkthrough.html) and [comparison pilot](https://storyflow-virid.vercel.app/study.html). The [Phase 5 protocol and results](docs/phase5-study.md) separate collected technical observations from uncollected human/model outcomes. Private study exports belong in ignored `evaluation/private/`.
+
 Details: [verification](VERIFICATION.md), [evaluation methods/results](docs/evaluation.md), [accessibility evidence](docs/accessibility.md), and [release history](RELEASE_NOTES.md).
 
 ## Remaining work, in delivery order
@@ -278,8 +280,8 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 | P0 | Correct Production configuration and complete real OpenAI acceptance | Owner sets secrets; owner/Codex verify continuation, rewrite, stop, recovery, ownership and relevance on a real request. Never share keys in chat |
 | P2 | Evaluate and extend memory/continuity | Codex plus owner/testers: measure live embedding retrieval and false positives on a separately labelled held-out set; improve unsupported categories while preserving source, approval and abstention boundaries |
 | P2 | Finish privacy and operational controls | Codex: provider-aware input budgeting, invoice reconciliation and appropriate service-wide spending limits |
-| P3 | Complete the original Phase 5 experiment and release evidence | Codex prepares comparison mode/protocol/scripts; owner helps recruit consenting writers and provides feedback. Compare prompt box versus steering using matched budgets; report failures, uncertainty and real performance |
-| P3 | Finish manual usability/accessibility and release materials | Owner/testers plus Codex: screen readers, Safari/Firefox, browser zoom, realistic long projects, a short walkthrough and an annotated branch/memory/review example |
+| P3 | Complete the original Phase 5 experiment and release evidence | Comparison mode, protocol, analysis, blind-rating tools and original-story technical pilot implemented. Owner configures live access; collect model samples and independent writer/reader observations before claiming an interface benefit |
+| P3 | Finish manual usability/accessibility and release materials | Walkthrough and annotated downloadable example implemented; four-engine checks and native comparison-page zoom inspected. Owner/testers plus Codex: screen readers, actual Safari, all-state native zoom and realistic long projects |
 
 ### Original phase gates
 
@@ -290,12 +292,12 @@ This is the gap list against the [original blueprint](Story-Steer-Project-Handof
 | 2 — visible branches | Immutable branch/prose-comparison gate implemented; saved-steering comparison implemented; durable AI run metadata and revision linkage implemented |
 | 3 — evidence-backed memory | Local approval/evidence/scope baseline implemented; full semantic/summary capability and broader evaluation incomplete |
 | 4 — bounded review | Safe local reviewer baseline implemented; general narrative coverage not established |
-| 5 — experiments and release | **Incomplete against the original blueprint**: visual-steering comparison, writer study and broader release evidence remain |
+| 5 — experiments and release | **Internal technical pilot complete; original study gate remains open**: comparison workflow and reproducible demo implemented; live-model observations, independent writers/readers and human assistive-technology checks remain |
 | 6 — evidence-driven expansion | Deferred; not a prerequisite for the initial individual-writer release |
 
 Cross-device sync, collaboration, per-user accounts, additional/local model providers, narrative-arc planning and cache optimisation are possible later choices. A vector database, multi-agent framework or queue is not required merely to complete the current single-writer workflow. No explicit KV-cache control or measured cache savings are claimed.
 
-Cursor integration and visual steering are implemented and covered by mocked transport tests. The next useful milestone is a verified real OpenAI writing slice, followed by a measured steering comparison and the remaining privacy/operational controls.
+Cursor integration, steering, comparison tooling, original-story technical evaluation and the release walkthrough are implemented. The next milestone is a genuine OpenAI acceptance run followed by collected comparison/reader results and human assistive-technology checks. No participant results or quality improvements are invented.
 
 ## License
 

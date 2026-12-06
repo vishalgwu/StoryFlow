@@ -1,0 +1,147 @@
+{
+  "studyVersion": "storyflow-phase5-pilot-v1",
+  "collectedAt": "2026-12-06T21:16:54.786Z",
+  "runtime": "v24.14.1",
+  "platform": "win32",
+  "kind": "original-synthetic-story technical pilot",
+  "independentWriters": 0,
+  "modelRequests": 0,
+  "billedUsage": null,
+  "modelQualityOutcome": null,
+  "comparisonTrialsPrepared": 24,
+  "stories": [
+    {
+      "taskId": "rescue",
+      "genre": "survival",
+      "originalWords": 162,
+      "passagesWithDistanceProbe": 34,
+      "distantRetrieved": true,
+      "siblingExcluded": true,
+      "staleExcluded": true,
+      "recoveryRoundTrip": true,
+      "reviewStatus": "resolved",
+      "findings": 0,
+      "citationsValid": true,
+      "ablations": [
+        {
+          "seededConflict": true,
+          "memoryEnabled": false,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": true,
+          "memoryEnabled": true,
+          "detected": true,
+          "findings": 1,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": false,
+          "memoryEnabled": false,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": false,
+          "memoryEnabled": true,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        }
+      ],
+      "elapsedMs": 55.26
+    },
+    {
+      "taskId": "observatory",
+      "genre": "mystery",
+      "originalWords": 159,
+      "passagesWithDistanceProbe": 34,
+      "distantRetrieved": true,
+      "siblingExcluded": true,
+      "staleExcluded": true,
+      "recoveryRoundTrip": true,
+      "reviewStatus": "resolved",
+      "findings": 0,
+      "citationsValid": true,
+      "ablations": [
+        {
+          "seededConflict": true,
+          "memoryEnabled": false,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": true,
+          "memoryEnabled": true,
+          "detected": true,
+          "findings": 1,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": false,
+          "memoryEnabled": false,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": false,
+          "memoryEnabled": true,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        }
+      ],
+      "elapsedMs": 33.94
+    },
+    {
+      "taskId": "ferry",
+      "genre": "literary",
+      "originalWords": 156,
+      "passagesWithDistanceProbe": 34,
+      "distantRetrieved": true,
+      "siblingExcluded": true,
+      "staleExcluded": true,
+      "recoveryRoundTrip": true,
+      "reviewStatus": "resolved",
+      "findings": 0,
+      "citationsValid": true,
+      "ablations": [
+        {
+          "seededConflict": true,
+          "memoryEnabled": false,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": true,
+          "memoryEnabled": true,
+          "detected": true,
+          "findings": 1,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": false,
+          "memoryEnabled": false,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        },
+        {
+          "seededConflict": false,
+          "memoryEnabled": true,
+          "detected": false,
+          "findings": 0,
+          "citationsValid": true
+        }
+      ],
+      "elapsedMs": 31.84
+    }
+  ],
+  "limitations": "Author-created and labelled, known during implementation. These are local correctness observations, not real-model writing quality, held-out fiction, human ratings or a completed writer study. Timings are one local run, not p50/p95."
+}

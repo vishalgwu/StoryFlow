@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 7,
+  "id": "0a633086-c433-4ca3-b48f-f522ad91b882",
+  "activeBranchId": "fe3a22e7-51d7-4bf2-8be8-e791749cce15",
+  "branches": [
+    {
+      "id": "24b4e142-0347-41af-9803-9c7300364e6a",
+      "name": "Main",
+      "parentBranchId": null,
+      "forkRevisionId": null,
+      "headRevisionId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+      "archived": false,
+      "undo": [
+        "b9d48211-b6c6-46a3-afd2-02c58900f572",
+        "1a02638f-8eed-4978-b19d-6761efd08336"
+      ],
+      "redo": [],
+      "memoryFactIds": [
+        "8cdb1393-c324-4a58-b9b7-215dc337c20d"
+      ],
+      "steering": {
+        "tone": "tense",
+        "pace": "fast",
+        "anchors": [
+          {
+            "id": "c23b9fc7-c8af-44a7-a2d5-4c65e73403f2",
+            "paragraphId": "demo-1",
+            "versionId": "da6fcec2-0fbd-4d38-a1af-0e227ce806b7",
+            "start": 13,
+            "end": 33,
+            "quote": "the red rescue flare",
+            "weight": 5,
+            "pinned": true,
+            "status": "active"
+          }
+        ]
+      },
+      "summaryIds": []
+    },
+    {
+      "id": "fe3a22e7-51d7-4bf2-8be8-e791749cce15",
+      "name": "Alternative: seeded continuity conflict",
+      "parentBranchId": "24b4e142-0347-41af-9803-9c7300364e6a",
+      "forkRevisionId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+      "headRevisionId": "39b1ad4f-a753-49c3-b923-ca1512949f93",
+      "archived": false,
+      "undo": [
+        "c54e9622-0bdd-4721-b387-274ffca07a91"
+      ],
+      "redo": [],
+      "memoryFactIds": [
+        "8cdb1393-c324-4a58-b9b7-215dc337c20d"
+      ],
+      "summaryIds": [],
+      "steering": {
+        "tone": "tense",
+        "pace": "fast",
+        "anchors": [
+          {
+            "id": "c23b9fc7-c8af-44a7-a2d5-4c65e73403f2",
+            "paragraphId": "demo-1",
+            "versionId": "da6fcec2-0fbd-4d38-a1af-0e227ce806b7",
+            "start": 13,
+            "end": 33,
+            "quote": "the red rescue flare",
+            "weight": 5,
+            "pinned": true,
+            "status": "active"
+          }
+        ]
+      }
+    }
+  ],
+  "revisions": [
+    {
+      "id": "b9d48211-b6c6-46a3-afd2-02c58900f572",
+      "branchId": "24b4e142-0347-41af-9803-9c7300364e6a",
+      "parentId": null,
+      "title": "The last light",
+      "paragraphVersionIds": [
+        "d90dca29-477c-4572-8693-048d57c600fc"
+      ],
+      "createdAt": "2026-12-06T21:25:09.170Z",
+      "summary": "Started draft",
+      "source": "initial",
+      "restoredFrom": null,
+      "generation": null,
+      "steering": {
+        "tone": "neutral",
+        "pace": "balanced",
+        "anchors": []
+      }
+    },
+    {
+      "id": "1a02638f-8eed-4978-b19d-6761efd08336",
+      "branchId": "24b4e142-0347-41af-9803-9c7300364e6a",
+      "parentId": "b9d48211-b6c6-46a3-afd2-02c58900f572",
+      "title": "Walkthrough: the ridge signal",
+      "paragraphVersionIds": [
+        "7d497a13-9aaf-4c54-81be-471e65462186",
+        "da6fcec2-0fbd-4d38-a1af-0e227ce806b7",
+        "4b48412c-2500-4186-9e90-ad5767d6e08f",
+        "53d628aa-0cbf-4f90-abae-eb2ff9432101"
+      ],
+      "createdAt": "2026-12-06T21:25:09.172Z",
+      "summary": "Edited draft",
+      "source": "manual",
+      "restoredFrom": null,
+      "generation": null,
+      "steering": {
+        "tone": "neutral",
+        "pace": "balanced",
+        "anchors": []
+      }
+    },
+    {
+      "id": "c54e9622-0bdd-4721-b387-274ffca07a91",
+      "branchId": "24b4e142-0347-41af-9803-9c7300364e6a",
+      "parentId": "1a02638f-8eed-4978-b19d-6761efd08336",
+      "title": "Walkthrough: the ridge signal",
+      "paragraphVersionIds": [
+        "7d497a13-9aaf-4c54-81be-471e65462186",
+        "da6fcec2-0fbd-4d38-a1af-0e227ce806b7",
+        "4b48412c-2500-4186-9e90-ad5767d6e08f",
+        "53d628aa-0cbf-4f90-abae-eb2ff9432101",
+        "6ef47b51-085f-426e-aea9-41f7038b9f9d"
+      ],
+      "createdAt": "2026-12-06T21:25:09.173Z",
+      "summary": "Edited draft",
+      "source": "manual",
+      "restoredFrom": null,
+      "generation": null,
+      "steering": {
+        "tone": "neutral",
+        "pace": "balanced",
+        "anchors": []
+      }
+    },
+    {
+      "id": "39b1ad4f-a753-49c3-b923-ca1512949f93",
+      "branchId": "fe3a22e7-51d7-4bf2-8be8-e791749cce15",
+      "parentId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+      "title": "Walkthrough: the ridge signal",
+      "paragraphVersionIds": [
+        "7d497a13-9aaf-4c54-81be-471e65462186",
+        "da6fcec2-0fbd-4d38-a1af-0e227ce806b7",
+        "4b48412c-2500-4186-9e90-ad5767d6e08f",
+        "53d628aa-0cbf-4f90-abae-eb2ff9432101",
+        "6ef47b51-085f-426e-aea9-41f7038b9f9d",
+        "7f4cb20e-def7-498f-a1ce-2e5c93803021"
+      ],
+      "createdAt": "2026-12-06T21:25:09.174Z",
+      "summary": "Edited draft",
+      "source": "manual",
+      "restoredFrom": null,
+      "generation": null,
+      "steering": {
+        "tone": "tense",
+        "pace": "fast",
+        "anchors": [
+          {
+            "id": "c23b9fc7-c8af-44a7-a2d5-4c65e73403f2",
+            "paragraphId": "demo-1",
+            "versionId": "da6fcec2-0fbd-4d38-a1af-0e227ce806b7",
+            "start": 13,
+            "end": 33,
+            "quote": "the red rescue flare",
+            "weight": 5,
+            "pinned": true,
+            "status": "active"
+          }
+        ]
+      }
+    }
+  ],
+  "paragraphVersions": [
+    {
+      "id": "d90dca29-477c-4572-8693-048d57c600fc",
+      "paragraphId": "12a73927-2bd3-4fd5-9aee-a07a483fa0c6",
+      "text": "Every evening, Mara lit the lighthouse for ships that never came. Tonight, a light answered from beneath the water."
+    },
+    {
+      "id": "7d497a13-9aaf-4c54-81be-471e65462186",
+      "paragraphId": "demo-0",
+      "text": "The helicopter could not land on the ridge. Arun dropped the last three metres into wet grass, and the pilot lifted away before the mist swallowed the trees. Somewhere below him, a boy had been missing since sunset."
+    },
+    {
+      "id": "da6fcec2-0fbd-4d38-a1af-0e227ce806b7",
+      "paragraphId": "demo-1",
+      "text": "Arun checked the red rescue flare in his jacket. He had one charge, a radio with a cracked display, and a map the rain was already dissolving. The boy had left a yellow scarf tied to a thorn branch. Beneath it, a small shoe print pointed toward the river."
+    },
+    {
+      "id": "4b48412c-2500-4186-9e90-ad5767d6e08f",
+      "paragraphId": "demo-2",
+      "text": "Half an hour later, Arun found a shelter made from palm leaves. A child had tried to cover the open side with stones. He crouched to examine a scrap of cloth, then heard the soft scrape of a heavy foot behind him."
+    },
+    {
+      "id": "53d628aa-0cbf-4f90-abae-eb2ff9432101",
+      "paragraphId": "demo-3",
+      "text": "The lion stood between him and the path. Its ribs moved slowly. Arun kept his hands still. From the darkness beyond the shelter came a cough, too small to belong to the animal."
+    },
+    {
+      "id": "6ef47b51-085f-426e-aea9-41f7038b9f9d",
+      "paragraphId": "a53df96f-0a52-455a-9dce-ab5d9aaacc78",
+      "text": "Arun lost the flare."
+    },
+    {
+      "id": "7f4cb20e-def7-498f-a1ce-2e5c93803021",
+      "paragraphId": "c2ebb5c0-31a7-490c-90aa-7ee004068c50",
+      "text": "Arun carries the flare."
+    }
+  ],
+  "memoryFacts": [
+    {
+      "id": "689fd3e7-8762-4212-b7f7-613d5baff21f",
+      "rootId": "689fd3e7-8762-4212-b7f7-613d5baff21f",
+      "previousId": null,
+      "scopeBranchId": "24b4e142-0347-41af-9803-9c7300364e6a",
+      "createdAtRevisionId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+      "claim": "Arun lost the flare.",
+      "category": "character",
+      "kind": "fact",
+      "status": "pending",
+      "entities": [
+        "Arun"
+      ],
+      "validFrom": 0,
+      "validUntil": null,
+      "knowledge": [],
+      "readerKnows": true,
+      "locked": false,
+      "evidence": {
+        "revisionId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+        "paragraphVersionId": "6ef47b51-085f-426e-aea9-41f7038b9f9d",
+        "start": 0,
+        "end": 20,
+        "quote": "Arun lost the flare."
+      },
+      "origin": "writer"
+    },
+    {
+      "id": "8cdb1393-c324-4a58-b9b7-215dc337c20d",
+      "rootId": "689fd3e7-8762-4212-b7f7-613d5baff21f",
+      "previousId": "689fd3e7-8762-4212-b7f7-613d5baff21f",
+      "scopeBranchId": "24b4e142-0347-41af-9803-9c7300364e6a",
+      "createdAtRevisionId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+      "claim": "Arun lost the flare.",
+      "category": "character",
+      "kind": "fact",
+      "status": "accepted",
+      "entities": [
+        "Arun"
+      ],
+      "validFrom": 0,
+      "validUntil": null,
+      "knowledge": [],
+      "readerKnows": true,
+      "locked": false,
+      "evidence": {
+        "revisionId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+        "paragraphVersionId": "6ef47b51-085f-426e-aea9-41f7038b9f9d",
+        "start": 0,
+        "end": 20,
+        "quote": "Arun lost the flare."
+      },
+      "origin": "writer"
+    }
+  ],
+  "reviewRuns": [
+    {
+      "id": "84dd0bee-9b82-431a-a3da-29be4ced5d6f",
+      "projectId": "0a633086-c433-4ca3-b48f-f522ad91b882",
+      "branchId": "fe3a22e7-51d7-4bf2-8be8-e791749cce15",
+      "baseRevisionId": "39b1ad4f-a753-49c3-b923-ca1512949f93",
+      "settings": {
+        "start": 1,
+        "end": 6,
+        "narrativeTime": 0,
+        "viewpoint": "",
+        "maxCalls": 80,
+        "maxTokens": 24000,
+        "maxMs": 5000,
+        "maxFindings": 20,
+        "maxCost": 0
+      },
+      "factIds": [
+        "8cdb1393-c324-4a58-b9b7-215dc337c20d"
+      ],
+      "exceptionIds": [],
+      "startedAt": 1000,
+      "phase": "done",
+      "status": "findings_ready",
+      "cursor": 6,
+      "checkedPairs": 6,
+      "findings": [
+        {
+          "id": "10d03c49-0778-4e69-9700-16afa3c93e9a",
+          "signature": "8cdb1393-c324-4a58-b9b7-215dc337c20d:7f4cb20e-def7-498f-a1ce-2e5c93803021:0:23:possession",
+          "type": "possession",
+          "factId": "8cdb1393-c324-4a58-b9b7-215dc337c20d",
+          "sourceEvidence": {
+            "revisionId": "c54e9622-0bdd-4721-b387-274ffca07a91",
+            "paragraphVersionId": "6ef47b51-085f-426e-aea9-41f7038b9f9d",
+            "start": 0,
+            "end": 20,
+            "quote": "Arun lost the flare."
+          },
+          "targetEvidence": {
+            "revisionId": "39b1ad4f-a753-49c3-b923-ca1512949f93",
+            "paragraphVersionId": "7f4cb20e-def7-498f-a1ce-2e5c93803021",
+            "start": 0,
+            "end": 23,
+            "quote": "Arun carries the flare."
+          },
+          "explanation": "The passage states the opposite possession state from an approved fact, with no supported intervening change found.",
+          "uncertainty": "Possible conflict. Artistic intent, chronology, or context may justify the difference; review both passages.",
+          "patch": {
+            "baseRevisionId": "39b1ad4f-a753-49c3-b923-ca1512949f93",
+            "paragraphId": "c2ebb5c0-31a7-490c-90aa-7ee004068c50",
+            "paragraphVersionId": "7f4cb20e-def7-498f-a1ce-2e5c93803021",
+            "expectedText": "Arun carries the flare.",
+            "replacement": "Arun does not carry the flare."
+          },
+          "decision": "pending",
+          "reason": "",
+          "appliedRevisionId": null,
+          "appliedReplacement": null
+        }
+      ],
+      "trace": [
+        {
+          "tool": "read_revision",
+          "refs": [
+            "39b1ad4f-a753-49c3-b923-ca1512949f93"
+          ],
+          "estimatedTokens": 902,
+          "atMs": 2,
+          "note": "Scoped local operation; no model call or monetary charge."
+        },
+        {
+          "tool": "read_accepted_facts",
+          "refs": [
+            "fe3a22e7-51d7-4bf2-8be8-e791749cce15"
+          ],
+          "estimatedTokens": 40,
+          "atMs": 2,
+          "note": "Scoped local operation; no model call or monetary charge."
+        },
+        {
+          "tool": "retrieve_passages",
+          "refs": [
+            "c54e9622-0bdd-4721-b387-274ffca07a91",
+            "6ef47b51-085f-426e-aea9-41f7038b9f9d",
+            "7f4cb20e-def7-498f-a1ce-2e5c93803021"
+          ],
+          "estimatedTokens": 43,
+          "atMs": 6,
+          "note": "Scoped local operation; no model call or monetary charge."
+        },
+        {
+          "tool": "propose_patch",
+          "refs": [
+            "7f4cb20e-def7-498f-a1ce-2e5c93803021"
+          ],
+          "estimatedTokens": 30,
+          "atMs": 6,
+          "note": "Scoped local operation; no model call or monetary charge."
+        }
+      ],
+      "abstentions": [
+        {
+          "reason": "Passage precedes supporting evidence; chronology is uncertain.",
+          "count": 4
+        },
+        {
+          "reason": "Source passage is not a new conflict.",
+          "count": 1
+        }
+      ],
+      "counters": {
+        "toolCalls": 4,
+        "estimatedTokens": 1015,
+        "elapsedMs": 6,
+        "actualCost": 0
+      },
+      "message": "Review finished. No prose was changed; inspect findings before applying a patch."
+    }
+  ],
+  "reviewExceptions": [],
+  "aiRuns": [],
+  "memorySummaries": []
+}

@@ -1,3 +1,11 @@
+# v0.14.0 browser/manual evidence
+
+See [the dated inspection record](manual-testing.md). Release/study checks now run in Chrome, Edge, Firefox and the Windows WebKit port. Comparison-page contrast, explicit skip-link focusability and decision-status focus were corrected from actual failures. Native Chrome comparison-page setup was visually inspected at browser zoom 200% and 400%, then restored to 100%. This is agent-operated inspection, not screen-reader validation or a human first-use study. Actual Safari/VoiceOver, NVDA and all-state native zoom remain open.
+
+The earlier accessibility history below is retained as release-specific evidence.
+
+---
+
 # Accessibility evidence and remaining checks
 
 The local preview includes a skip link, named section navigation and landmarks, one page heading, labelled controls, visible keyboard focus, polite status messages, error alerts, and keyboard access to scrolling prose/context/trace panels. Dynamic memory and continuity decisions move focus to their status when the activated control is replaced. Branch-tree actions return focus to the active branch selector when their button is replaced. Passage save/cancel returns focus to its Edit passage button.
