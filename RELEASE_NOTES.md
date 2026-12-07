@@ -1,3 +1,14 @@
+# v0.14.1 — visible AI continuation after editing
+
+- Continue with AI is now a primary action in the persistent writing bar. Saving an edit points to this next step; saving alone does not submit a paid model request.
+- The action selects continuation mode and uses the saved story/current circle position through the existing generation, immutable history and proposal-review workflow. Rewrites remain available in the AI panel.
+- Missing configuration opens and focuses the exact connection/setup error; missing or API-key-shaped access input focuses the private studio-code field. Users no longer need to discover the collapsed AI panel before learning why generation is blocked. Unapplied edits/running work still block generation.
+- Narrow-screen, setup-error and edited-story continuation regression coverage. Production readiness still requires valid server credentials; this UI change does not invent or expose secrets.
+
+Validation: 117 Node tests and existing evaluation/pilot checks; 100 Chrome regression cases including three new continuation cases. Targeted continuation/polish/library checks pass without paid inference. The existing four-engine study/release evidence is retained under v0.14.0.
+
+---
+
 # v0.14.0 — Phase 5 comparison workflow and internal pilot
 
 - Counterbalanced prompt-box/visual comparison page with three original stories, emphasis strengths, repeated samples, opt-in generation, captured requests/settings/usage, failure/retry retention, control/acceptance ratings and private export. No automatic paid experiment.

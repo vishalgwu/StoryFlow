@@ -1,3 +1,9 @@
+# v0.14.1: visible continuation flow
+
+Three new browser cases verify edit → Save changes → visible Continue with AI → missing-code focus → continuation of the actual saved story → proposal review/acceptance; actionable server setup errors with no request; and 320px dock reflow/accessibility. Targeted continuation/polish/library checks pass. The full Chrome suite now has 100 cases; Node checks remain at 117 with existing evaluation and original-story pilot observations. No actual inference is claimed while production setup remains invalid.
+
+---
+
 # v0.14.0: comparison workflow, pilot and walkthrough
 
 The executable study, analysis, blind-rating checks and technical pilot are documented in [Phase 5](docs/phase5-study.md). [Browser/manual evidence](docs/manual-testing.md) distinguishes automated cross-engine cases from native zoom inspection and unperformed assistive-technology sessions. [Walkthrough](docs/release-walkthrough.md) includes the real rendered screenshots and a portable original-fiction project.

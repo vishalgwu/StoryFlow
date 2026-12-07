@@ -54,6 +54,12 @@ function updateControls() {
   $('redo').disabled = !writable || !!working || !editor.redoStack.length;
   $('stop').disabled = !running;
   $('ai-generate').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !aiConnection?.configured;
+  // Keep setup discoverable even when the server is not configured yet.
+  $('continue-ai').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !!memory?.busy();
+  $('generation-mode').textContent = working ? 'Save changes or Cancel edit, then choose Continue with AI for the next passage.' :
+    running ? 'Writing is in progress. Stop keeps received output separately.' :
+    aiConnection?.configured ? 'Continue with AI writes the next passage from the ⊕ cursor using your saved story. Review the proposal, then Save changes to keep it.' :
+    'AI continuation unavailable until setup or connection is fixed. Choose Continue with AI to see the details. Demo sample is generic practice text, not a story-aware continuation.';
   $('ai-passage').disabled = $('ai-mode').value !== 'rewrite' || running;
   $('ai-apply').disabled = !writable || !!working || running || !proposal?.ai || proposal.status !== 'ready' || proposal.projectId !== editor.project.id || proposal.branchId !== editor.project.branchId || proposal.ai.baseRevisionId !== editor.project.revision;
   $('keep').disabled = !writable || running || !!working || !proposal?.text.trim() ||
@@ -146,6 +152,7 @@ function applyEdit() {
     const id = working.paragraphId;
     editor.edit(editor.project.title, editor.project.paragraphs.map(p => p.id === id ? { ...p, text: working.text } : p), 'manual', null, null, working.steering || null, working.runId || null);
     working = null; render(); changed();
+    $('run-status').textContent = 'Edit applied. Choose Continue with AI to write the next passage; generated text stays a proposal until you review and save it.';
     document.querySelector(`[data-edit-id="${CSS.escape(id)}"]`)?.focus();
     return true;
   } catch (error) { showError(error); return false; }
@@ -342,11 +349,26 @@ async function checkAIConnection() {
     if (typeof config.configured !== 'boolean' || typeof config.model !== 'string') throw new Error('Invalid AI configuration response.');
     aiConnection = config;
     $('ai-connection').textContent = config.configured ? `OpenAI is configured · ${config.model}. Enter your private studio access code below.` : `Setup needed: ${Array.isArray(config.setupErrors) && config.setupErrors.length ? config.setupErrors.join(' ') : 'Add OPENAI_API_KEY and STORYFLOW_ACCESS_CODE (at least 24 characters).'} Update the values in Vercel, then redeploy. For localhost, use .env.local and restart npm start.`;
-    $('generation-mode').textContent = config.configured ? 'OpenAI is available in AI writing above. Demo sample still inserts generic practice text.' : 'AI continuation unavailable. Demo sample inserts generic practice text; it does not continue your plot.';
   } catch { aiConnection = null; $('ai-connection').textContent = 'AI connection unavailable. Check the server, then choose Check connection.'; }
   updateControls();
 }
 $('ai-reconnect').onclick = checkAIConnection;
+function revealAIField(field) {
+  $('ai-writing').open = true;
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+$('continue-ai').onclick = () => {
+  if ($('continue-ai').disabled) return;
+  $('ai-mode').value = 'continue'; $('ai-writing').open = true; updateControls();
+  if (!aiConnection?.configured) { revealAIField($('ai-connection')); return; }
+  const code = $('ai-access').value;
+  if (code.length < 24 || code.startsWith('sk-')) {
+    $('run-status').textContent = 'Enter your private studio access code in AI writing, then choose Continue with AI again. Never enter your OpenAI API key here.';
+    revealAIField($('ai-access')); return;
+  }
+  $('ai-generate').click();
+};
 $('ai-mode').onchange = updateControls;
 $('ai-generate').onclick = async () => {
   if ($('ai-generate').disabled) return;

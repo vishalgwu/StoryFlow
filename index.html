@@ -17,7 +17,7 @@
     <section id="draft" tabindex="-1" class="workspace" aria-label="Story editor">
       <div class="story-library"><button id="new-story" class="primary" disabled>+ New story</button><label for="story-select">Your stories</label><select id="story-select" disabled></select><button id="open-story" disabled>Open story</button><button id="delete-story" disabled>Delete story</button></div>
       <details id="ai-writing" class="ai-writing"><summary>AI writing · Continue or rewrite</summary>
-        <p id="ai-connection" role="status">Checking OpenAI connection…</p><button id="ai-reconnect">Check connection</button>
+        <p id="ai-connection" role="status" tabindex="-1">Checking OpenAI connection…</p><button id="ai-reconnect">Check connection</button>
         <p class="hint">Generate a continuation from your story and references, or adjust one passage. Story text, approved context and directions are sent to OpenAI only when you choose Generate with OpenAI. Output stays a proposal until you review it, edit it and choose Save changes.</p>
         <label for="ai-access">Private studio access code (not your OpenAI API key)</label><input id="ai-access" type="password" autocomplete="off" maxlength="512">
         <label for="ai-mode">Writing task</label><select id="ai-mode"><option value="continue">Continue from story cursor</option><option value="rewrite">Rewrite a selected passage</option></select>
@@ -53,7 +53,7 @@
         <section id="cursor-composer" aria-label="Write from story cursor" hidden><h2>Continue from here.</h2><p class="hint">Write or ask OpenAI to continue at the selected word. An earlier point creates an alternative branch and preserves your original ending. AI output remains a proposal until you review and save it.</p><button id="cursor-submit" class="primary">Write a passage here</button><button id="cursor-ai">AI writing from here</button><button id="cursor-close">Close cursor menu</button></section>
         <p id="cursor-feedback" role="status"></p>
       </div>
-      <div class="writing-dock"><nav aria-label="Writing actions"><button id="cursor-write" class="primary">⊕ Write here</button><button id="generate" aria-label="Demo sample (not AI)" aria-describedby="generation-mode" disabled>Demo sample</button><button id="add" class="quiet" disabled>+ Add paragraph</button><button id="stop" disabled>Stop</button></nav><p id="generation-mode"><strong>AI continuation unavailable.</strong> Demo sample inserts generic practice text; it does not continue your plot.</p></div>
+      <div class="writing-dock"><nav aria-label="Writing actions"><button id="continue-ai" class="primary" aria-controls="ai-writing" aria-describedby="generation-mode" disabled>Continue with AI</button><button id="cursor-write">⊕ Write here</button><button id="generate" aria-label="Demo sample (not AI)" aria-describedby="generation-mode" disabled>Demo sample</button><button id="add" class="quiet" disabled>+ Add paragraph</button><button id="stop" disabled>Stop</button></nav><p id="generation-mode">Choose Continue with AI for the next story passage. Checking the AI connection…</p></div>
       <footer><span id="words">0 words</span><span>DRAFTS SAVED ON THIS DEVICE · OPTIONAL OPENAI</span></footer>
     </section>
     <aside aria-label="Generation and backups">

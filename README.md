@@ -6,7 +6,7 @@ A local-first writing studio for individual fiction writers: edit safely, explor
 
 ## Project status
 
-**Version: 0.14.0. Goal audit: December 6, 2026.**
+**Version: 0.14.1. Goal audit: December 6, 2026.**
 
 The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering controls and a counterbalanced comparison workflow are implemented; an original-story technical pilot is recorded, but live-model and independent-writer outcomes are uncollected, and memory now includes optional embedding retrieval and approved extractive recaps; continuity review remains a conservative local rules engine. There is no measured whole-project completion percentage.
 
@@ -116,6 +116,10 @@ Move ⊕ by dragging, clicking a word, or using arrow keys and Home/End. Return 
 Name, open, compare, rename, archive/reopen and restore branches through the explorer. Restore creates a recovery revision rather than erasing later work. OpenAI continuation now uses the selected circle position too. An earlier point creates a saved alternative branch before the request; only the prefix and its eligible memory context are sent. The original ending remains on the source branch. A failure or cancellation keeps the prefix branch available, and you can return to the original in Branches.
 
 ### Continue or adjust with OpenAI
+
+**Quick continuation:** apply your edit with **Save changes**, then choose **Continue with AI** in the writing bar. It opens setup details if the server needs attention, or focuses the private studio code if missing. Once ready, it generates from the current ⊕ cursor; leave the circle at the end to advance the story. Saving an edit does not itself make a paid request.
+
+For directions, references or rewriting, use the expanded controls instead:
 
 1. Move ⊕ to the desired word, or leave it at the end. Open **AI writing · Continue or rewrite** and enter the studio access code. The circle menu also has **AI writing from here**, which opens the panel without generating yet.
 2. Choose **Continue from story cursor**, or **Rewrite a selected passage** and select the target.
@@ -242,7 +246,7 @@ The shared studio code, one-active-request guard and ten-second cooldown protect
 | Evidence | Current result | What it does not establish |
 | --- | --- | --- |
 | `npm run check` | Syntax/build-integrity checks, 117 Node tests, 46 development fixtures and a three-story technical pilot | Real account permissions, model quality or whole-product completion |
-| Browser regression suite | 97 scenarios in the Chrome regression suite; 36 release/study checks across four Windows browser engines | Every browser/device or a human usability study |
+| Browser regression suite | 100 scenarios in the Chrome regression suite; 36 release/study checks across four Windows browser engines | Every browser/device or a human usability study |
 | Continuity development fixtures | 36 cases: 13 TP, 0 FP, 2 FN, 21 TN; precision 100%, recall 86.7%; emitted citations exact | General continuity accuracy; cases are synthetic and known during development |
 | Memory development fixtures | 10/10 expected inclusion decisions | Semantic ranking quality or retrieval performance on real fiction |
 | OpenAI transport/UI tests | Mock responses, including the real SDK decoding OpenAI Responses events | A successful billed request with the owner's key |
