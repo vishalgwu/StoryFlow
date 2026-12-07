@@ -5,6 +5,7 @@
 - Reproducible original-story technical pilot, with memory/recovery probes and seeded review ablations. Zero human participants and zero live model requests; no quality benefit is claimed.
 - Public release walkthrough and downloadable annotated branch/memory/steering/review project, plus reproducible local screenshots. Contrast, skip-link tab stops and cross-engine decision focus fixed from observed failures.
 - Four-engine release/study matrix and native comparison-page browser zoom inspection. Playwright WebKit on Windows is not Safari; human screen-reader and writer-study gates stay open.
+- CI follow-up: deletion-triggered viewer refreshes explicitly reopen read-only, so a viewer cannot acquire the editing lock during the original editor's reload. The transient URL marker is removed on startup; a later manual reload can still acquire editing access when the owner has closed.
 
 Validation: 117 Node tests, 46 existing fixtures, three technical pilot stories, 97 Chrome browser cases and 36 matrix cases. No paid inference. See the protocol and manual-testing record for methods, limitations and remaining owner/tester work.
 

@@ -29,7 +29,12 @@ let aiConnection = null, aiAbort = null;
 let shownAIProposal = null;
 const libraryEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('storyflow-library') : null;
 if (libraryEvents) libraryEvents.onmessage = event => {
-  if (event.data?.type === 'story-deleted' && !writable) { dirty = false; location.reload(); }
+  if (event.data?.type === 'story-deleted' && !writable) {
+    // Both tabs reload after deletion. A viewer must not race the editor for
+    // its Web Lock while the editor's old document is being unloaded.
+    const next = new URL(location.href); next.searchParams.set('storyflow-readonly-refresh', '1');
+    dirty = false; location.replace(next);
+  }
 };
 const showError = (error, source = 'action') => { errorSource = source; $('error').textContent = error.message; $('error').hidden = false; };
 const clearError = () => { errorSource = null; $('error').hidden = true; };
@@ -480,6 +485,12 @@ async function openEditor(hasLock) {
   else $('save-status').textContent = 'Storage unavailable — export a backup';
 }
 async function start() {
+  const url = new URL(location.href);
+  if (url.searchParams.get('storyflow-readonly-refresh') === '1') {
+    url.searchParams.delete('storyflow-readonly-refresh');
+    history.replaceState(null, '', url);
+    return openEditor(false);
+  }
   if (!navigator.locks) return openEditor(false);
   await navigator.locks.request('storyflow-active-editor', { ifAvailable: true }, async lock => {
     await openEditor(!!lock);

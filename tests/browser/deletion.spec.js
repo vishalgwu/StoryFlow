@@ -95,7 +95,15 @@ test('editing and read-only tabs cannot delete; read-only views refresh after de
   await expect(other.locator('#save-status')).toContainText('Read-only'); await expect(other.locator('#delete-story')).toBeDisabled();
   const reloaded = other.waitForEvent('load'); await remove(page, id); await reloaded;
   await expect(other.locator('#save-status')).toContainText('Read-only');
+  await expect(page.locator('#delete-story')).toBeEnabled();
+  expect(other.url()).not.toContain('storyflow-readonly-refresh');
   await expect(other.getByRole('textbox', { name: 'PASSAGE 1', exact: true })).toHaveValue('');
+  // Repeat with the same viewer alive: the original editor must keep ownership.
+  const nextId = (await records(page)).active.workspace.id;
+  const refreshedAgain = other.waitForEvent('load'); await remove(page, nextId); await refreshedAgain;
+  await expect(other.locator('#save-status')).toContainText('Read-only');
+  await expect(other.locator('#delete-story')).toBeDisabled();
+  await expect(page.locator('#delete-story')).toBeEnabled();
 });
 
 test('only an explicit confirmed backup import restores a deleted story', async ({ page }) => {
