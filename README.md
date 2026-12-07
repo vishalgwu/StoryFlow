@@ -6,17 +6,11 @@ A local-first writing studio for individual fiction writers: edit safely, explor
 
 ## Project status
 
-**Version: 0.14.1. Goal audit: December 6, 2026.**
+**Version: 0.15.0. Goal audit: December 6, 2026.**
 
 The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering controls and a counterbalanced comparison workflow are implemented; an original-story technical pilot is recorded, but live-model and independent-writer outcomes are uncollected, and memory now includes optional embedding retrieval and approved extractive recaps; continuity review remains a conservative local rules engine. There is no measured whole-project completion percentage.
 
-OpenAI continuation and passage rewriting are implemented behind a server-side API, but a real account/model writing test has not been completed. At this audit, the production API reported:
-
-```text
-STORYFLOW_ACCESS_CODE must contain 24–512 characters.
-```
-
-This is a dated deployment finding, not a permanent feature limitation. Fix the Production variable and redeploy; use **AI writing → Check connection** to see the current status. A configured status establishes the presence of required settings, not valid OpenAI credits, model access, or writing quality.
+The hosted writing demo is public: visitors can continue or rewrite a story using the owner’s server-side OpenAI key. No sign-in, private access code or personal API key is required. The key never enters the browser. `STORYFLOW_ACCESS_CODE` is retired and ignored; old deployment findings about its length no longer apply. A configured status checks key presence, not provider credits or model permissions.
 
 Earlier releases described Phases 0–5 as complete **for their narrowed local-preview scopes**. That does not mean the original Phase 5 steering experiment, writer study, or full product release gate is complete. Historical evidence remains in RELEASE_NOTES and VERIFICATION; this README describes the current implementation.
 
@@ -32,7 +26,7 @@ Earlier releases described Phases 0–5 as complete **for their narrowed local-p
 | Continuity review | Bounded cited checks for possession, ability, explicit knowledge, eye/hair color and birthplace; limited title/pocket paraphrases; approval before repairs | Pronouns, general aliases/world rules, ambiguous chronology and held-out evaluation; general narrative understanding is not implemented |
 | Visual steering | Exact text anchors, weights 1–5, pins, six tones, three pace choices, conservative edit remapping, branch settings, immutable request snapshots and revision comparison | Measured effects on real model output; prompt-box-versus-steering experiment |
 | Generation records and cost | Durable AI attempts with exact prompts/version, context, settings, output/errors and revision links; provider-reported tokens, server/browser timing, recorded-rate cost calculation, per-run/project export | Genuine account acceptance; invoice reconciliation, broader pricing coverage and service-wide spending controls |
-| Privacy and release evidence | Server-side API key, private studio code, safe text rendering, validated imports, local backups, automated checks | Manual accessibility/browser checks, representative performance measurements, writer study and final demo materials |
+| Privacy and release evidence | Server-side owner API key, public visitor generation, safe text rendering, validated imports, local backups, automated checks | Manual accessibility/browser checks, representative performance measurements, writer study and final demo materials |
 
 The ⊕ cursor selects **where to write**. It does not change a model's internal attention. The **Demo sample** action inserts generic local practice text; it is not a plot-aware AI engine and is separate from OpenAI writing.
 
@@ -47,11 +41,10 @@ npm start
 
 Open <http://127.0.0.1:4173>. Basic editing, branching, memory and local review work without an OpenAI key. The Node server is needed to load the app and to proxy optional AI requests; there is no service-worker guarantee that the hosted page reloads without a network connection.
 
-For AI writing, copy `.env.example` to **`.env.local` in the project root**, then fill in your own values:
+For AI writing, the demo owner can copy `.env.example` to **`.env.local` in the project root** and set the server key:
 
 ```dotenv
 OPENAI_API_KEY=
-STORYFLOW_ACCESS_CODE=
 OPENAI_MODEL=gpt-6.2-sol
 ```
 
@@ -66,12 +59,11 @@ In **Vercel → StoryFlow → Settings → Environment Variables**, configure th
 | Variable | Required | Value |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | Yes, for AI writing | Your OpenAI API key; store as Secret |
-| `STORYFLOW_ACCESS_CODE` | Yes, for AI writing | Your own random private code, 24–512 characters; store as Secret |
 | `OPENAI_MODEL` | No | Exact OpenAI model ID; defaults to `gpt-6.2-sol` |
 
 Use the exact names. A duplicated or misspelled model-variable name is ignored. Add separate Preview configuration only if you need AI on previews; do not expose production credentials to untrusted preview code.
 
-**Save the variables and redeploy.** Existing deployments do not acquire changed settings automatically. In the app, expand **AI writing · Continue or rewrite**, choose **Check connection**, then enter only your private **studio access code**. Never paste the OpenAI API key into the app or chat. The default model is documented by [OpenAI](https://developers.openai.com/api/docs/models/gpt-6.2-sol); actual permissions and billing depend on your account.
+**Save the variables and redeploy.** Existing deployments do not acquire changed settings automatically. In the app, expand **AI writing · Continue or rewrite**, choose **Check connection**, then choose **Continue with AI**. Visitors enter no credentials. Never paste the OpenAI API key into the app or chat. The default model is documented by [OpenAI](https://developers.openai.com/api/docs/models/gpt-6.2-sol); actual permissions and billing depend on your account.
 
 The build/deployment settings are defined in `vercel.json`:
 
@@ -83,15 +75,13 @@ The build/deployment settings are defined in `vercel.json`:
 | Public output | `dist/` |
 | Server function | `api/story.js`, maximum duration 60 seconds |
 
-`build.mjs` copies 17 explicitly allowlisted public assets. Server implementation, environment files, tests and repository documents are excluded from static output. Vercel separately bundles the AI function and its server-only dependencies. The localhost HTTP server is not deployed. API configuration, errors and streams use `no-store` caching.
+`build.mjs` copies 32 explicitly allowlisted public assets. Server implementation, environment files, tests and repository documents are excluded from static output. Vercel separately bundles the AI function and its server-only dependencies. The localhost HTTP server is not deployed. API configuration, errors and streams use `no-store` caching.
 
 ### Setup troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | Missing/empty key diagnostic | Save a non-empty `OPENAI_API_KEY` for Production, then redeploy |
-| Access-code length diagnostic | Edit the **value** of `STORYFLOW_ACCESS_CODE` to 24–512 characters, save for Production and redeploy |
-| Unauthorized request | Enter the studio code matching that deployment, not the OpenAI key |
 | OpenAI credits/rate-limit error | Check OpenAI project billing and limits; changing Vercel variables does not add OpenAI credits |
 | Model/key error | Check `OPENAI_MODEL`, account access and API-key permissions |
 | AI action disabled | Check connection and finish/cancel the active paragraph edit or running operation |
@@ -117,11 +107,11 @@ Name, open, compare, rename, archive/reopen and restore branches through the exp
 
 ### Continue or adjust with OpenAI
 
-**Quick continuation:** apply your edit with **Save changes**, then choose **Continue with AI** in the writing bar. It opens setup details if the server needs attention, or focuses the private studio code if missing. Once ready, it generates from the current ⊕ cursor; leave the circle at the end to advance the story. Saving an edit does not itself make a paid request.
+**Quick continuation:** apply your edit with **Save changes**, then choose **Continue with AI** in the writing bar. It opens setup details if the server needs attention, and otherwise immediately starts generation. Once ready, it generates from the current ⊕ cursor; leave the circle at the end to advance the story. Saving an edit does not itself make a paid request.
 
 For directions, references or rewriting, use the expanded controls instead:
 
-1. Move ⊕ to the desired word, or leave it at the end. Open **AI writing · Continue or rewrite** and enter the studio access code. The circle menu also has **AI writing from here**, which opens the panel without generating yet.
+1. Move ⊕ to the desired word, or leave it at the end. Open **AI writing · Continue or rewrite**. Visitors need no sign-in or credentials. The circle menu also has **AI writing from here**, which opens the panel without generating yet.
 2. Choose **Continue from story cursor**, or **Rewrite a selected passage** and select the target.
 3. Add directions/references. An empty story can start from a premise in this field; rewriting requires a non-empty passage and directions.
 4. Choose **Generate with OpenAI**. The current draft, prepared branch memory, directions and selected passage are sent to the server and OpenAI.
@@ -146,7 +136,7 @@ flowchart LR
     Writer[Writer] --> UI[Browser writing studio]
     UI <--> Store[IndexedDB stories and history]
     UI <--> Backup[Project JSON backups]
-    UI -->|Explicit AI request and studio code| API[Authenticated Node.js API]
+    UI -->|Explicit AI request, no visitor credentials| API[Public Node.js API]
     API -->|Server-held API key| OpenAI[OpenAI Responses API]
     OpenAI -->|Streamed text| API
     API -->|Unapplied proposal| UI
@@ -170,13 +160,13 @@ The frontend uses native JavaScript modules, HTML/CSS, IndexedDB and Web Locks. 
 | `build.mjs`, `deployment.mjs`, `vercel.json` | Public asset packaging, headers and hosting configuration |
 | `tests/`, `evaluation/` | Regression checks and reproducible synthetic evaluation |
 
-See [architecture decisions](docs/architecture.md). Its dated milestone sections describe historical local-only versions; the v0.8.0 addendum and current code describe the AI backend.
+See [architecture decisions](docs/architecture.md). Its dated milestone sections describe historical local-only versions; the v0.15.0 addendum and current code describe the public AI backend.
 
 ### Semantic lookup and approved recaps
 
 Memory preparation works locally by default. BM25 term weighting, entity matches and the existing synonym lexicon rank eligible approved facts. Approval, branch, evidence freshness, narrative time and character knowledge are checked before ranking. Locked facts retain priority and block a request when their required budget cannot fit.
 
-For meaning-based lookup, enter a topic in **Memory → Relevant entities or topic**, then choose **Semantic lookup with OpenAI**. This explicit action sends the query and eligible fact claims/entities to the authenticated `/api/memory` endpoint, using the studio code entered in AI writing. It uses `text-embedding-3-small` at 256 dimensions, then combines 80% nonnegative cosine similarity with 20% normalized BM25 relevance. Embeddings are not returned to or stored by the browser. Scores, model, token usage, measured lookup time and a dated cost estimate are shown; [OpenAI lists this embedding model’s pricing](https://developers.openai.com/api/docs/models/text-embedding-3-small). This action uses API credits separately from writing generation.
+For meaning-based lookup, enter a topic in **Memory → Relevant entities or topic**, then choose **Semantic lookup with OpenAI**. This explicit action sends the query and eligible fact claims/entities to the public `/api/memory` endpoint, which uses only the owner’s server-side key. It uses `text-embedding-3-small` at 256 dimensions, then combines 80% nonnegative cosine similarity with 20% normalized BM25 relevance. Embeddings are not returned to or stored by the browser. Scores, model, token usage, measured lookup time and a dated cost estimate are shown; [OpenAI lists this embedding model’s pricing](https://developers.openai.com/api/docs/models/text-embedding-3-small). This action uses API credits separately from writing generation.
 
 The lookup snapshot is reused without another request while the project, branch, revision, query, eligible facts, time and viewpoint stay unchanged. Changed scope invalidates it; late results are discarded. Failure or Stop leaves local retrieval usable, and Stop may still incur charges. The cache is for the current open page, not a permanent vector index. A subsequent writing run captures the applied lookup receipt/rankings in its permanent context record. No semantic request runs automatically when preparing context or writing.
 
@@ -212,8 +202,8 @@ History is durable browser/project data, not a cloud billing ledger. Browser dat
 - IndexedDB is scoped to the browser profile and origin. Localhost, production, preview URLs and custom domains have separate data. Browser storage can be cleared or evicted; it is not cloud backup.
 - A Web Lock permits one editing tab per origin. Other tabs can inspect/export and must reload after the owner closes to gain editing access. Browsers without Web Locks open read-only.
 - Portable project format is schema 7; schemas 1–6 migrate on import. Older projects retain their prose, settings and run history; no recaps, historical runs or token counts are invented. It preserves committed prose, branches, immutable history, memory evidence, review decisions, steering settings, permanent AI run records and source-linked recap decisions. Internal recovery format 2 also retains a working edit and the current proposal.
-- Accepted AI text is a writer-approved **manual revision**, linked to its AI run and captured steering snapshot. New runs retain their original requests, prompts, settings, outputs and usage receipts independently of the replaceable proposal panel. Project JSON includes these records even if a proposal was never accepted; it excludes the studio code and API credentials. Older untracked proposals remain recoverable in the current session but cannot be backfilled into trustworthy historical usage records.
-- The app does not persist the studio code in its own storage. It remains in the current tab's input; browser password-manager behavior is separate. Only the server receives the code; it is not sent to OpenAI.
+- Accepted AI text is a writer-approved **manual revision**, linked to its AI run and captured steering snapshot. New runs retain their original requests, prompts, settings, outputs and usage receipts independently of the replaceable proposal panel. Project JSON includes these records even if a proposal was never accepted; it excludes server API credentials. Older untracked proposals remain recoverable in the current session but cannot be backfilled into trustworthy historical usage records.
+- Visitors never supply an API key or access code. The owner’s OpenAI key is read only by server functions, used only for provider authorization, and excluded from frontend assets, responses, story exports and study exports.
 - The writing server sends `store: false` to OpenAI Responses. This requests no stored Responses object; it is not a promise of zero provider retention. Embedding lookup uses the normal embeddings API and provider data policies. Ordinary application errors omit API credentials and provider traces.
 - Story/model content is rendered as text, and imports are validated before replacement. No arbitrary provider endpoints, review shell tools or automatic publishing actions are exposed.
 - Select a story in **Your stories**, then choose **Delete story** and confirm its title and ID. Deletion permanently removes its local passages, branches, revision/Undo history, AI run records, memory, recaps and continuity reviews. Recovery/import backups, foreign proposals and legacy Undo/Redo copies referencing it are removed from other saved stories in the same transaction. There is no trash or Undo for deletion; export a backup first if needed.
@@ -239,7 +229,7 @@ History is durable browser/project data, not a cloud billing ledger. Browser dat
 
 GPT-5/6 model IDs currently receive low reasoning effort. Model permissions, behavior and charges depend on the configured OpenAI account. Stopping a request does not undo charges for already processed tokens. The repetition guard rejects unchanged rewrites and continuations repeating substantial saved sentences; it is not a semantic quality guarantee.
 
-The shared studio code, one-active-request guard and ten-second cooldown protect the private-studio workflow. The guard is **per function instance**, not distributed rate limiting or an account-level spending cap. Configure OpenAI project spend controls; add stronger service-wide controls and per-user authorization before supporting a broader multi-user service. The app reports provider token counts and measured timing when available. Cost is calculated from recorded Standard list prices and is not an invoice amount; service-wide spending enforcement remains unimplemented.
+This is a public, owner-funded demo. Each server instance permits one active request and uses a ten-second cooldown with Retry-After responses. Output/body/time limits and same-origin browser checks remain enforced. The guard is **per function instance**, not distributed rate limiting or an account-level spending cap. Configure OpenAI project spend controls; use stronger service-wide controls if the public demo needs a distributed usage or monetary budget. The app reports provider token counts and measured timing when available. Cost is calculated from recorded Standard list prices and is not an invoice amount; service-wide spending enforcement remains unimplemented.
 
 ## Verification and supported scope
 

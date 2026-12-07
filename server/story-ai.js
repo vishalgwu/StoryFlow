@@ -1,13 +1,11 @@
 import { usageReceipt } from './ai-usage.js';
 import { validateAIRequest, buildAIPrompt, PROMPT_VERSION } from '../src/ai-prompt.js';
 import { validateWireSteering } from '../src/steering.js';
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { streamText } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 
 export const DEFAULT_MODEL = 'gpt-6.2-sol';
-const digest = value => createHash('sha256').update(value).digest();
 const json = (res, status, body) => res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
 export { validateAIRequest, buildAIPrompt } from '../src/ai-prompt.js';
 export function validateGeneratedText(body, output) {
@@ -26,14 +24,10 @@ export function createStoryHandler({ env = process.env, stream = streamText, pro
     const model = env.OPENAI_MODEL?.trim() || DEFAULT_MODEL;
     const setupErrors = [];
     if (!env.OPENAI_API_KEY?.trim()) setupErrors.push('OPENAI_API_KEY is missing or empty.');
-    if ((env.STORYFLOW_ACCESS_CODE?.length || 0) < 24 || env.STORYFLOW_ACCESS_CODE.length > 512) setupErrors.push('STORYFLOW_ACCESS_CODE must contain 24–512 characters.');
     const configured = setupErrors.length === 0;
     if (req.method === 'GET') return json(res, 200, { configured, model, maxOutputTokens: 2000, setupErrors });
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return json(res, 405, { error: 'Method not allowed.' }); }
-    if (!configured) return json(res, 503, { error: 'AI is not configured. Set OPENAI_API_KEY and STORYFLOW_ACCESS_CODE (at least 24 characters) on the server, then redeploy.' });
-    const expected = env.STORYFLOW_ACCESS_CODE;
-    const supplied = req.headers.authorization?.replace(/^Bearer /, '') || '';
-    if (supplied.length > 512 || !timingSafeEqual(digest(supplied), digest(expected))) return json(res, 401, { error: 'Enter the private studio access code. Never enter your OpenAI API key here.' });
+    if (!configured) return json(res, 503, { error: 'AI is not configured. The demo owner needs to set OPENAI_API_KEY on the server and redeploy. Visitors do not need a key or access code.' });
     try {
       if (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) return json(res, 403, { error: 'Open the studio on its own domain before generating.' });
     } catch { return json(res, 403, { error: 'Invalid request origin.' }); }
@@ -51,7 +45,7 @@ export function createStoryHandler({ env = process.env, stream = streamText, pro
       }
       validateAIRequest(body);
     } catch (error) { return json(res, 400, { error: error instanceof SyntaxError ? 'Invalid JSON.' : error.message }); }
-    if (active || now() < nextAllowed) return json(res, 429, { error: 'Wait a few seconds before another AI request.' });
+    if (active || now() < nextAllowed) { res.setHeader('Retry-After', '10'); return json(res, 429, { error: 'The public demo is busy. Wait a few seconds before another AI request.' }); }
     active = true; nextAllowed = now() + 10000;
     const startedAt = monotonic();
     let firstTextMs = null, usage = null, finishReason = null, responseId = null, actualModel = model, serviceTier = 'default', receiptSent = false;

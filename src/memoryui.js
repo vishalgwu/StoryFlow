@@ -16,7 +16,7 @@ const select = (form, label, values, value) => {
   input.value = value; wrapper.append(input); form.append(wrapper); return input;
 };
 const names = raw => raw.split(',').map(v => v.trim()).filter(Boolean);
-export function createMemoryUI({ getEditor, canMutate, onMutation, onError, onBusyChange = () => {}, getAIConfig = () => null, getAccessCode = () => '' }) {
+export function createMemoryUI({ getEditor, canMutate, onMutation, onError, onBusyChange = () => {}, getAIConfig = () => null }) {
   let page = 0, lastRevision = null, lastProject = null, lastStamp = null, lastBranch = null;
   const formDrafts = new Map();
   let semantic = null, semanticBusy = false, semanticAbort = null;
@@ -59,8 +59,6 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError, onBu
   const summaries = createSummaryUI({ getEditor, canMutate, getOptions: options, getContext: prepare, onMutation, onError, inspectFact: showEvidence });
   $('memory-semantic').onclick = async () => {
     if ($('memory-semantic').disabled) return;
-    const code = getAccessCode();
-    if (code.length < 24 || code.startsWith('sk-')) { onError(new Error('Open AI writing and enter the private studio access code first, never an API key.')); return; }
     try {
       const w = getEditor().workspace, settings = options();
       if (assembleContext(w, settings).status !== 'ready') throw new Error('Resolve the locked-fact context budget before semantic lookup.');
@@ -70,7 +68,7 @@ export function createMemoryUI({ getEditor, canMutate, onMutation, onError, onBu
       semantic = null;
       semanticBusy = true; semanticAbort = new AbortController(); updateControls(); onBusyChange();
       $('memory-semantic-status').textContent = 'Embedding approved, in-scope facts and the query. Local retrieval stays available.';
-      const response = await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${code}` }, body: JSON.stringify(snapshot.request), signal: semanticAbort.signal });
+      const response = await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot.request), signal: semanticAbort.signal });
       const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Semantic lookup failed.');
       validateSemanticResult(result, snapshot.request.items);
       if (snapshot.key !== semanticRequest(getEditor().workspace, options()).key) throw new Error('The story, query or memory scope changed. Semantic results were discarded; run lookup again.');

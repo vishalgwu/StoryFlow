@@ -1,6 +1,6 @@
 import { validateReceipt, validateConfiguration } from './ai-history.js';
-export async function* streamStory(body, accessCode, signal) {
-  const response = await fetch('/api/story', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessCode}` }, body: JSON.stringify(body), signal });
+export async function* streamStory(body, signal) {
+  const response = await fetch('/api/story', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
   if (!response.ok) {
     const failure = await response.json().catch(() => ({}));
     throw new Error(failure.error || `AI request failed (${response.status}).`);

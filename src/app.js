@@ -348,7 +348,7 @@ async function checkAIConnection() {
     const config = await response.json();
     if (typeof config.configured !== 'boolean' || typeof config.model !== 'string') throw new Error('Invalid AI configuration response.');
     aiConnection = config;
-    $('ai-connection').textContent = config.configured ? `OpenAI is configured · ${config.model}. Enter your private studio access code below.` : `Setup needed: ${Array.isArray(config.setupErrors) && config.setupErrors.length ? config.setupErrors.join(' ') : 'Add OPENAI_API_KEY and STORYFLOW_ACCESS_CODE (at least 24 characters).'} Update the values in Vercel, then redeploy. For localhost, use .env.local and restart npm start.`;
+    $('ai-connection').textContent = config.configured ? `OpenAI is configured · ${config.model}. Ready to write — no account, access code or personal API key needed.` : `Setup needed: ${Array.isArray(config.setupErrors) && config.setupErrors.length ? config.setupErrors.join(' ') : 'The demo owner needs to add OPENAI_API_KEY on the server.'} The owner must update Vercel and redeploy. Visitors do not need to enter any credentials.`;
   } catch { aiConnection = null; $('ai-connection').textContent = 'AI connection unavailable. Check the server, then choose Check connection.'; }
   updateControls();
 }
@@ -362,19 +362,12 @@ $('continue-ai').onclick = () => {
   if ($('continue-ai').disabled) return;
   $('ai-mode').value = 'continue'; $('ai-writing').open = true; updateControls();
   if (!aiConnection?.configured) { revealAIField($('ai-connection')); return; }
-  const code = $('ai-access').value;
-  if (code.length < 24 || code.startsWith('sk-')) {
-    $('run-status').textContent = 'Enter your private studio access code in AI writing, then choose Continue with AI again. Never enter your OpenAI API key here.';
-    revealAIField($('ai-access')); return;
-  }
   revealAIField($('ai-generate'));
   $('ai-generate').click();
 };
 $('ai-mode').onchange = updateControls;
 $('ai-generate').onclick = async () => {
   if ($('ai-generate').disabled) return;
-  const code = $('ai-access').value;
-  if (code.length < 24 || code.startsWith('sk-')) { showError(new Error('Enter the private studio access code, not your OpenAI API key. The API key belongs only in Vercel or .env.local.')); return; }
   if (proposal?.text.trim() && !['complete', 'applied'].includes(proposal.status) && !confirm('Replace the previous proposal? Export its text first if you need a separate copy.')) return;
   let operation, durableRunId = null, startedAt = performance.now(), firstTextMs = null, finalError = null;
   try {
@@ -413,7 +406,7 @@ $('ai-generate').onclick = async () => {
     $('run-status').textContent = plan && !plan.atEnd ? 'OpenAI is writing from the cursor on a new branch. The original ending is preserved.' : 'OpenAI is writing. Your saved prose is unchanged.';
     if (!await persist()) throw new Error('Save the current draft successfully before sending it to OpenAI.');
     let chunks = 0;
-    for await (const event of streamStory(body, code, aiAbort.signal)) {
+    for await (const event of streamStory(body, aiAbort.signal)) {
       if (operation.status !== 'running') break;
       if (event.type === 'start') {
         proposal.ai.model = event.model;
@@ -486,7 +479,7 @@ async function openEditor(hasLock) {
   generation = new Generation(editor);
   explorer = createExplorer({ getEditor: () => editor, canMutate: () => writable && !working,
     onMutation: () => { render(); changed(); $('run-status').textContent = running ? 'Path changed. Running output remains owned by its original branch.' : 'Branch history updated.'; }, onError: showError });
-  memory = createMemoryUI({ onBusyChange: updateControls, getAIConfig: () => aiConnection, getAccessCode: () => $('ai-access').value, getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
+  memory = createMemoryUI({ onBusyChange: updateControls, getAIConfig: () => aiConnection, getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onError: showError });
   review = createReviewUI({ getEditor: () => editor, canMutate: () => writable && !working, onMutation: () => { render(); changed(); }, onStateChange: changed, persist, onError: showError, download });
   aiHistory = createAIHistoryUI({ getEditor: () => editor, download });
   steering = createSteeringUI({ getEditor: () => editor, canMutate: () => writable && !working && !switchingStory, onMutation: () => { render(); changed(); }, onError: showError });

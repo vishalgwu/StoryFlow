@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-const code = 'test-studio-code-with-32-characters';
 const original = 'A rescuer faced a lion while searching for a boy in the jungle.';
 const fresh = 'He lowered his torch and backed toward the trees, keeping the animal in sight.';
 const saved = page => expect(page.locator('#save-status')).toHaveText('Saved in this browser');
@@ -15,7 +14,7 @@ async function setup(page, postHandler) {
   await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await saved(page);
   await page.locator('#ai-writing > summary').click();
   await expect(page.locator('#ai-connection')).toContainText('OpenAI is configured');
-  await page.locator('#ai-access').fill(code);
+
   await page.locator('#ai-instructions').fill('Continue the rescue without repeating the opening.');
 }
 const respond = route => route.fulfill({ contentType: 'application/x-ndjson', body: [{ type: 'start', model: 'test-model' }, { type: 'text', text: fresh }, { type: 'done' }].map(JSON.stringify).join('\n') + '\n' });
@@ -25,7 +24,7 @@ test('OpenAI continuation previews first, carries actual story/directions, and s
   await setup(page, async route => { request = route.request(); await respond(route); });
   await page.locator('#ai-generate').click(); await expect(page.locator('#run-status')).toContainText('AI proposal ready'); await saved(page);
   expect(request.postDataJSON().draft).toBe(original); expect(request.postDataJSON().instructions).toContain('rescue');
-  expect(request.headers().authorization).toBe(`Bearer ${code}`);
+  expect(request.headers().authorization).toBeUndefined();
   await expect(passage(page)).toHaveValue(original); await expect(page.locator('#paragraphs textarea')).toHaveCount(1);
   await expect(page.locator('#branch-select option')).toHaveCount(1);
   await expect(page.locator('#ai-output #preview')).toHaveText(fresh);
@@ -34,9 +33,9 @@ test('OpenAI continuation previews first, carries actual story/directions, and s
   await passage(page, 2).fill(fresh + ' The boy called from somewhere beyond the ridge.');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await saved(page);
   await page.reload(); await saved(page); await expect(passage(page, 2)).toHaveValue(/boy called/);
-  await expect(page.locator('#ai-access')).toHaveValue('');
+  await expect(page.locator('#ai-access')).toHaveCount(0);
   const pending = page.waitForEvent('download'); await page.locator('#export').click();
-  const backup = await pending; const content = await readFile(await backup.path(), 'utf8'); expect(content).not.toContain(code);
+  const backup = await pending; const content = await readFile(await backup.path(), 'utf8'); expect(content).not.toMatch(/"(?:apiKey|accessCode)"\s*:/);
 });
 
 test('rewrite recovers after reload, requires review, and Cancel preserves the original passage', async ({ page }) => {
@@ -114,7 +113,7 @@ test('cancelled cursor generation recovers safely and retry still joins the same
   await expect(page.locator('#run-status')).toContainText('AI output was not applied'); await saved(page);
   await page.reload(); await saved(page); await expect(passage(page)).toHaveValue(prefix);
   await expect(page.locator('#ai-apply')).toBeDisabled();
-  await page.locator('#ai-access').fill(code); await page.locator('#ai-generate').click();
+  await page.locator('#ai-generate').click();
   await expect(page.locator('#run-status')).toContainText('AI proposal ready');
   await expect(page.locator('#branch-select option')).toHaveCount(2);
   await page.locator('#ai-apply').click(); await expect(passage(page)).toHaveValue(prefix + continuation);
@@ -135,13 +134,11 @@ test('OpenAI can start from the beginning with a premise while preserving the or
   await page.locator('#branch-select').selectOption(main); await expect(passage(page)).toHaveValue(original);
 });
 
-test('invalid access code or an empty beginning request never forks or calls OpenAI', async ({ page }) => {
+test('an empty beginning request never forks or calls OpenAI', async ({ page }) => {
   let calls = 0;
   await setup(page, route => { calls++; return respond(route); });
   await chooseCursor(page, 0); await page.locator('#ai-instructions').fill('');
-  await page.locator('#ai-access').fill('short'); await page.locator('#ai-generate').click();
-  await expect(page.getByRole('alert')).toContainText('private studio access code');
-  await page.locator('#ai-access').fill(code); await page.locator('#ai-generate').click();
+  await page.locator('#ai-generate').click();
   await expect(page.getByRole('alert')).toContainText('opening or premise');
   await expect(page.locator('#branch-select option')).toHaveCount(1); await expect(passage(page)).toHaveValue(original);
   expect(calls).toBe(0);
@@ -191,10 +188,8 @@ test('provider failure keeps partial text separate and never falls back to an of
   await expect(page.locator('#paragraphs textarea')).toHaveCount(1); await expect(passage(page)).toHaveValue(original);
 });
 
-test('missing configuration disables AI and an API key is refused in the browser access-code field', async ({ page }) => {
+test('missing server configuration disables AI without asking visitors for credentials', async ({ page }) => {
   await page.goto('/'); await saved(page); await page.locator('#ai-writing > summary').click();
   await expect(page.locator('#ai-connection')).toContainText('Setup needed'); await expect(page.locator('#ai-generate')).toBeDisabled();
-  let calls = 0; await setup(page, route => { calls++; return respond(route); });
-  await page.locator('#ai-access').fill('sk-not-a-real-key-never-send-this'); await page.locator('#ai-generate').click();
-  await expect(page.getByRole('alert')).toContainText('API key belongs only in Vercel'); expect(calls).toBe(0);
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });

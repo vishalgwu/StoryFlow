@@ -1,3 +1,11 @@
+# v0.15.0: public visitor generation
+
+Visitors no longer supply credentials. Writing and semantic API tests omit Authorization, exercise the installed provider SDK with a fake server key, verify that provider authorization uses only the server key, retain origin/body/timeout/cooldown checks, and reject credential fields in imported records. Browser tests generate continuations from saved edits and use memory/study features without key/code forms.
+
+Validation: 117 Node tests, existing evaluation and original-story technical pilot checks, and 100 Chrome regression scenarios. Live owner-key acceptance is separate from mocked transport tests; no secret values are recorded in evidence.
+
+---
+
 # v0.14.1: visible continuation flow
 
 Three new browser cases verify edit → Save changes → visible Continue with AI → missing-code focus → continuation of the actual saved story → proposal review/acceptance; actionable server setup errors with no request; and 320px dock reflow/accessibility. Targeted continuation/polish/library checks pass. The full Chrome suite now has 100 cases; Node checks remain at 117 with existing evaluation and original-story pilot observations. No actual inference is claimed while production setup remains invalid.

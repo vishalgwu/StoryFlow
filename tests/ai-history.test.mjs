@@ -74,10 +74,10 @@ test('stream decoder preserves validated receipts and rejects duplicate or malfo
   const events = [{ type: 'start', model: 'gpt-6.2-sol' }, { type: 'text', text: 'Fresh prose.' }, { type: 'receipt', receipt: receipt() }, { type: 'done' }];
   const mock = values => { globalThis.fetch = async () => new Response(values.map(JSON.stringify).join('\n') + '\n'); };
   try {
-    mock(events); const received = []; for await (const e of streamStory({}, 'fake', new AbortController().signal)) received.push(e);
+    mock(events); const received = []; for await (const e of streamStory({}, new AbortController().signal)) received.push(e);
     assert.equal(received.at(-1).type, 'receipt'); assert.deepEqual(received.at(-1).receipt, receipt());
     for (const invalid of [[...events.slice(0, 3), events[2], events[3]], [events[0], events[1], { type: 'receipt', receipt: { ...receipt(), secret: 'no' } }, events[3]]]) {
-      mock(invalid); await assert.rejects(async () => { for await (const _ of streamStory({}, 'fake', new AbortController().signal)) { /* consume */ } });
+      mock(invalid); await assert.rejects(async () => { for await (const _ of streamStory({}, new AbortController().signal)) { /* consume */ } });
     }
   } finally { globalThis.fetch = originalFetch; }
 });

@@ -1,3 +1,11 @@
+# v0.15.0: public owner-funded AI demo
+
+Visitors call the same-origin writing and semantic endpoints without Authorization headers or credential inputs. Only the server reads OPENAI_API_KEY and authenticates provider calls. STORYFLOW_ACCESS_CODE is retired and ignored; its old length checks no longer affect readiness. Browser/study credential fields and access-code forwarding are removed. Server keys remain excluded from responses, public assets and exports.
+
+Existing body/output limits, fixed provider endpoint, server-selected model, timeouts, cancellation, no automatic retries and per-instance active/cooldown guards remain. Busy responses include Retry-After. This public demo has no login/paywall and no distributed account-level spending cap; the owner funds inference. The dated architecture history below describes earlier releases.
+
+---
+
 # v0.12.0 addendum: semantic retrieval and source-versioned recaps
 
 `retrieval.js` provides deterministic BM25 term scoring (precomputed document frequencies), entity boosts, cosine validation and optional weighted fusion: 0.8 × max(0, cosine) + 0.2 × normalized lexical score. Local synonym expansion remains in the query. Semantic candidates pass the same approved-fact, evidence, time and viewpoint gates before transmission. `semanticRequest` fingerprints project/branch/head/query/scope and exact candidate IDs/text. A page-local single-snapshot cache reuses unchanged results; late results never attach to a changed source. Context manifests optionally retain lookup metadata and exact included/omitted fact decisions; legacy manifests without these fields remain valid.

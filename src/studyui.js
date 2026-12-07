@@ -30,7 +30,7 @@ $('study-start').onclick = async () => {
   } catch (error) { fail(error); }
 };
 function lock(busy) {
-  for (const id of ['study-generate', 'study-next', 'study-clear', 'study-instructions', 'study-tone', 'study-pace', 'study-weight', 'study-pin', 'study-rating', 'study-accepted', 'study-code']) $(id).disabled = busy;
+  for (const id of ['study-generate', 'study-next', 'study-clear', 'study-instructions', 'study-tone', 'study-pace', 'study-weight', 'study-pin', 'study-rating', 'study-accepted']) $(id).disabled = busy;
   $('study-stop').disabled = !busy;
 }
 $('study-generate').onclick = async () => {
@@ -38,13 +38,12 @@ $('study-generate').onclick = async () => {
   try {
     if (!config?.configured) throw new Error('Configure the server AI connection before generating.');
     if (attempts.length >= 2 || records.reduce((n, r) => n + r.attempts.length, attempts.length) >= 48) throw new Error('Pilot limit reached: two attempts per trial and 48 requests per session. Export the results before planning any further paid work.');
-    const code = $('study-code').value; if (code.length < 24 || code.startsWith('sk-')) throw new Error('Enter the private studio code, never an OpenAI API key.');
     const request = studyRequest(plan[index], { instructions: $('study-instructions').value, tone: $('study-tone').value, pace: $('study-pace').value, weight: Number($('study-weight').value), pinned: $('study-pin').checked });
     const attempt = { id: crypto.randomUUID(), request, ...requestEvidence(request), model: config.model, configuration: null, status: 'interrupted', output: '', receipt: null, elapsedMs: 0, firstTextMs: null, error: null, startedAt: new Date().toISOString() };
     attempts.push(attempt); controller = new AbortController(); lock(true); $('study-error').hidden = true; $('study-output').textContent = '';
     const started = performance.now();
     try {
-      for await (const event of streamStory(request, code, controller.signal)) {
+      for await (const event of streamStory(request, controller.signal)) {
         if (event.type === 'start') { attempt.model = event.model; attempt.configuration = event.configuration ?? null; }
         if (event.type === 'text') { attempt.firstTextMs ??= Math.round(performance.now() - started); attempt.output += event.text; $('study-output').textContent = attempt.output; }
         if (event.type === 'receipt') attempt.receipt = event.receipt;
@@ -70,5 +69,5 @@ $('study-export').onclick = () => {
     const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = 'storyflow-study.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (error) { fail(error); }
 };
-$('study-clear').onclick = () => { if (controller || !confirm('Discard this session from memory? Export first to keep results.')) return; plan = []; records = []; attempts = []; $('study-code').value = ''; $('study-setup').hidden = false; $('study-output').textContent = ''; $('study-instructions').value = ''; $('task-story').textContent = ''; $('task-facts').textContent = ''; render(); $('participant').focus(); };
+$('study-clear').onclick = () => { if (controller || !confirm('Discard this session from memory? Export first to keep results.')) return; plan = []; records = []; attempts = []; $('study-setup').hidden = false; $('study-output').textContent = ''; $('study-instructions').value = ''; $('task-story').textContent = ''; $('task-facts').textContent = ''; render(); $('participant').focus(); };
 addEventListener('beforeunload', event => { if (plan.length) { event.preventDefault(); event.returnValue = ''; } });

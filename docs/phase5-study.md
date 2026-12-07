@@ -14,7 +14,7 @@ Generate sends **one** request, with no automatic retry or background inference.
 
 ## Consent, retention and stop rules
 
-This pilot uses only the bundled original fiction. Do not enter private stories, participant names, email addresses or secrets into directions. Consent precedes task exposure. Content is sent to OpenAI only on Generate; provider policy still applies. The access code stays in the password input and is excluded from exports.
+This pilot uses only the bundled original fiction. Do not enter private stories, participant names, email addresses or secrets into directions. Consent precedes task exposure. Content is sent to OpenAI only on Generate; provider policy still applies. The public demo uses the owner’s server-side key; participants enter no credentials, and no key is included in exports.
 
 No study session is persisted to IndexedDB/localStorage or a study server. Export before reload/close. Before-unload prompts are a convenience, not crash recovery. Discard clears session memory; closing loses unexported work. Keep exports in `evaluation/private/` (ignored by Git). Agree a coordinator and deletion date before collecting writer data; the pilot default is 30 days after analysis. Send only reader material to raters, keep the condition key private, and remove all copies when withdrawing consent where feasible. Export files/provider-held data cannot be erased by the app's Discard action.
 
@@ -29,7 +29,7 @@ npm start
 # Open http://127.0.0.1:4173/study.html
 ```
 
-Configure the existing server credentials privately before live generation. Never paste an API key into the browser or chat. Local checks do not require credentials. `node evaluation/pilot.mjs --write` intentionally refreshes committed technical observations; inspect the diff first.
+The owner configures the server key privately before live generation; visitors and study participants need no account, API key or code. Never paste an API key into the browser or chat. Local checks do not require credentials. `node evaluation/pilot.mjs --write` intentionally refreshes committed technical observations; inspect the diff first.
 
 ```powershell
 npm run study:analyze -- evaluation/private/session.json
@@ -53,7 +53,7 @@ See [machine-readable observations](../evaluation/pilot-results.json). Three ori
 
 Twelve seeded review ablations use those story openings plus a deliberately added loss/possession event: 3 stories × conflict/safe target × memory on/off. With approved memory, the reviewer detects 3/3 seeded conflicts, leaves 3/3 safe targets unflagged and cites all 3 emitted findings exactly. Without approved memory, all 6 probes emit no findings. This is an expected dependency check using supported rule grammar, not a measured real-world accuracy improvement. The original unmodified openings produce no findings; citation validity there is vacuous, not a scored success.
 
-The pilot report records **0 independent writers and 0 model requests**. Model outcomes, actual billed usage, control ratings and reader preferences remain uncollected. Local credentials were absent, and the public production readiness endpoint on December 6 reported `configured: false` because `STORYFLOW_ACCESS_CODE` did not meet its 24–512-character requirement. No secret values were inspected or recorded. Single-run local timings are diagnostic observations only. Do not present the prepared 24-trial plan as 24 completed generations.
+The pilot report records **0 independent writers and 0 model requests**. Model outcomes, actual billed usage, control ratings and reader preferences remain uncollected. At the time of that original technical observation, local credentials were absent and production readiness was blocked by the former access-code requirement. Release v0.15.0 removes that requirement; those historical observations are not current configuration diagnostics. No secret values were inspected or recorded. Single-run local timings are diagnostic observations only. Do not present the prepared 24-trial plan as 24 completed generations.
 
 ## Next gate after this internal pilot
 

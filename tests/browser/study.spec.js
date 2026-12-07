@@ -2,11 +2,11 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { parseWorkspace } from '../../src/history.js';
-const code = 'fake-study-access-code-not-an-api-key';
 async function setup(page, configured = true) {
   const requests = [];
   await page.route('**/api/story', async route => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { configured, model: 'test-model', maxOutputTokens: 2000 } });
+    expect(route.request().headers().authorization).toBeUndefined();
     requests.push(route.request().postDataJSON());
     await route.fulfill({ contentType: 'application/x-ndjson', body: [{ type: 'start', model: 'test-model' }, { type: 'text', text: 'A new continuation follows the visible directions.' }, { type: 'done' }].map(JSON.stringify).join('\n') + '\n' });
   });
@@ -21,13 +21,13 @@ test('study requires consent and sends no model request on entry or task changes
   const data = await exported(page); expect(data.records[0].attempts).toEqual([]); expect(data.records[0].rating).toBeNull();
 });
 test('comparison exports exact requests, condition and retries; credentials stay private', async ({ page }) => {
-  const requests = await setup(page); await start(page); await page.locator('#study-code').fill(code);
+  const requests = await setup(page); await start(page);
   for (let i = 0; i < 2; i++) { await page.locator('#study-generate').click(); await expect(page.locator('#study-status')).toContainText('Sample complete'); }
   await page.locator('#study-generate').click(); await expect(page.locator('#study-error')).toContainText('Pilot limit reached'); expect(requests).toHaveLength(2);
   await page.locator('#study-rating').selectOption('6'); await page.locator('#study-accepted').check();
   const data = await exported(page); expect(data.records[0].attempts).toHaveLength(2); expect(data.records[0].rating).toBe(6); expect(data.records[0].accepted).toBe(true);
   expect(data.records[0].attempts[0].request).toEqual(requests[0]); expect(data.summary.conditions[data.records[0].trial.condition].unknownCostAttempts).toBe(2);
-  expect(JSON.stringify(data)).not.toContain(code); expect(data.records[0].attempts[0].promptVersion).toBe('storyflow-fiction-v2');
+  expect(JSON.stringify(data)).not.toMatch(/"(?:apiKey|accessCode)"\s*:/); expect(data.records[0].attempts[0].promptVersion).toBe('storyflow-fiction-v2');
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 test('unconfigured model is explicit; study does not fabricate output or actual usage', async ({ page }) => {

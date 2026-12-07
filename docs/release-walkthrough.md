@@ -7,7 +7,7 @@ Open `/walkthrough.html` for the public step-by-step version. The downloadable `
 3. Switch Main → Alternative and compare the preserved futures. Inspect the tense/fast settings and pinned red-flare reference in AI writing → Visual steering.
 4. In Memory, inspect the approved source “Arun lost the flare.” In Continuity, choose Inspect both passages. The target “Arun carries the flare.” is deliberately inconsistent and labelled as a possible conflict. Confirm exact source quotes.
 5. Change Proposed replacement to “Arun searched for the missing flare.” Apply it, Undo, export, create a blank story and reimport. Verify the branch graph, memory, steering and review survive.
-6. Open the comparison pilot from Help. Explain both interfaces and the consent/usage disclosure. Generate only with an intentionally configured private account; the walkthrough itself uses no model calls. Keep all trial attempts and export privately.
+6. Open the comparison pilot from Help. Explain both interfaces and the consent/usage disclosure. Visitors can generate without sign-in, codes or personal keys using the owner-funded server integration; the walkthrough itself uses no model calls. Keep all trial attempts and export privately.
 
 Regenerate the portable example with `node evaluation/walkthrough.mjs`. With `npm start` running in another terminal, `node evaluation/walkthrough.mjs --screenshots` regenerates the screenshots below in a fresh browser context and intercepts AI requests. It must not be run against an untrusted URL; leave `STORYFLOW_DEMO_URL` unset for localhost.
 

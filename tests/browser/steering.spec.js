@@ -53,7 +53,7 @@ test('edits remap safe anchors, block stale pins before requests, and allow expl
   let calls = 0; await setup(page, route => { calls++; return response(route); }); await anchor(page);
   await edit(page, 'At night. ' + story); await expect(page.locator('.anchor-card')).toContainText('Active reference');
   await edit(page, story.replace('brass key', 'silver key')); await expect(page.locator('.anchor-card')).toContainText('Needs review');
-  await page.locator('#ai-access').fill('test-studio-code-with-32-characters'); await page.locator('#ai-generate').click();
+  await page.locator('#ai-generate').click();
   await expect(page.locator('#error')).toContainText('pinned anchor'); expect(calls).toBe(0);
   await select(page, 'silver key'); await page.getByRole('button', { name: 'Relink to selection' }).click(); await saved(page);
   await expect(page.locator('.anchor-card')).toContainText('Active reference'); await expect(page.locator('.pinned-word')).toHaveCount(2);
@@ -63,7 +63,7 @@ test('request snapshots stay immutable when controls change, and accepted histor
   let request, release; const held = new Promise(resolve => { release = resolve; });
   await setup(page, async route => { request = route.request().postDataJSON(); await held; await response(route); }); await anchor(page);
   await page.locator('#steering-tone').selectOption('tense'); await page.locator('#steering-pace').selectOption('slow');
-  await page.locator('#ai-access').fill('test-studio-code-with-32-characters'); await page.locator('#ai-generate').click();
+  await page.locator('#ai-generate').click();
   await expect(page.locator('#run-status')).toContainText('OpenAI is writing'); await page.locator('#steering-tone').selectOption('warm'); await saved(page);
   expect(request.steering).toEqual({ tone: 'tense', pace: 'slow', anchors: [{ quote: 'brass key', weight: 3, pinned: true }] });
   release(); await expect(page.locator('#run-status')).toContainText('AI proposal ready');
@@ -75,7 +75,7 @@ test('request snapshots stay immutable when controls change, and accepted histor
 test('a pin beyond the cursor blocks without creating a branch or sending future text', async ({ page }) => {
   let calls = 0; await setup(page, route => { calls++; return response(route); }); await anchor(page);
   await page.locator('#story-cursor').focus(); await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
-  await page.locator('#ai-access').fill('test-studio-code-with-32-characters'); await page.locator('#ai-generate').click();
+  await page.locator('#ai-generate').click();
   await expect(page.locator('#error')).toContainText('beyond the story cursor'); expect(calls).toBe(0); await expect(page.locator('#branch-select option')).toHaveCount(1);
   // Even a phrase inside the prefix can become ambiguous during remapping.
   await edit(page, 'brass key beside brass key');

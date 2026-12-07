@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-const model = 'gpt-6.2-sol', code = 'test-studio-code-with-32-characters';
+const model = 'gpt-6.2-sol';
 const story = 'Mara waited beside the river. She held the brass key.';
 const fresh = 'A lantern flickered behind the old mill, and she followed its light.';
 const configuration = { model, maxRetries: 0, timeoutMs: 45000, promptVersion: 'storyflow-fiction-v2', maxOutputTokens: 2000, reasoningEffort: 'low', store: false, serviceTier: 'default' };
@@ -14,7 +14,7 @@ async function setup(page, handler = route => fulfill(route)) {
   await page.route('**/api/story', route => route.request().method() === 'GET' ? route.fulfill({ json: { configured: true, model, maxOutputTokens: 2000 } }) : handler(route));
   await page.goto('/'); await saved(page); await page.getByRole('button', { name: 'Edit passage 1', exact: true }).click();
   await page.getByRole('textbox', { name: 'PASSAGE 1', exact: true }).fill(story); await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await saved(page);
-  await page.locator('#ai-writing > summary').click(); await page.locator('#ai-access').fill(code); await page.locator('#ai-instructions').fill('Advance the scene without repeating it.');
+  await page.locator('#ai-writing > summary').click(); await page.locator('#ai-instructions').fill('Advance the scene without repeating it.');
 }
 async function generate(page) { await page.locator('#ai-generate').click(); await expect(page.locator('#run-status')).toContainText('AI proposal ready'); await saved(page); }
 async function exported(page) {
@@ -28,7 +28,7 @@ test('run receipts, original prompts and accepted revision links survive replace
   await generate(page); await expect(page.locator('#ai-run-select option')).toHaveCount(2);
   const backup = await exported(page), w = backup.data; expect(w.schemaVersion).toBe(7); expect(w.aiRuns).toHaveLength(2);
   const first = w.aiRuns[0]; expect(first.request.draft).toBe(story); expect(first.prompt.system).toContain('fiction-writing'); expect(first.configuration).toEqual(configuration); expect(first.receipt).toEqual(receipt);
-  expect(first.acceptedRevisionIds).toHaveLength(1); expect(w.revisions.find(r => r.id === first.acceptedRevisionIds[0]).generation).toEqual({ provider: 'openai', runId: first.id }); expect(JSON.stringify(w)).not.toContain(code);
+  expect(first.acceptedRevisionIds).toHaveLength(1); expect(w.revisions.find(r => r.id === first.acceptedRevisionIds[0]).generation).toEqual({ provider: 'openai', runId: first.id }); expect(JSON.stringify(w)).not.toMatch(/"(?:apiKey|accessCode)"\s*:/);
   await page.reload(); await saved(page); await expect(page.locator('#ai-run-select option')).toHaveCount(2);
   page.once('dialog', d => d.accept()); await page.locator('#file').setInputFiles(backup.path); await saved(page);
   await page.locator('#ai-run-select').selectOption(first.id); await expect(page.locator('#ai-run-output')).toHaveText(fresh); await expect(page.locator('#ai-run-info')).toContainText('accepted in');

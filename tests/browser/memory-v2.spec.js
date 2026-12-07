@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
-const code = 'fake-studio-code-for-browser-tests-1234567';
 const saved = page => expect(page.locator('#save-status')).toHaveText('Saved in this browser');
 async function edit(page, n, text) {
   await page.getByRole('button', { name: `Edit passage ${n}`, exact: true }).click();
@@ -16,7 +15,7 @@ async function setup(page) {
   await page.locator('.memory-card').filter({ hasText: 'Mara knows the password.' }).getByRole('button', { name: 'Approve memory', exact: true }).click(); await saved(page);
 }
 async function exported(page) { const pending = page.waitForEvent('download'); await page.locator('#export').click(); const f = await pending; return { path: await f.path(), data: JSON.parse(await readFile(await f.path(), 'utf8')) }; }
-async function allowAI(page) { await page.locator('#ai-writing > summary').click(); await page.locator('#ai-access').fill(code); }
+async function allowAI(page) { await page.locator('#ai-writing > summary').click(); }
 function semanticResponse(request) {
   return { model: 'text-embedding-3-small', query: request.query, rankings: request.items.map(i => ({ id: i.id, score: i.text.includes('key') ? .95 : .05 })).sort((a, b) => b.score - a.score), inputTokens: 30, durationMs: 5, estimatedCostUsd: 30 * .02 / 1e6, inputPerMillion: .02, pricingSource: 'https://developers.openai.com/api/docs/models/text-embedding-3-small', pricingCheckedAt: '2026-12-05' };
 }

@@ -1,3 +1,14 @@
+# v0.15.0 — public AI demo without visitor credentials
+
+- Removed the private access-code requirement from writing, semantic lookup and the comparison pilot. Visitors can open the live site, save a story opening and choose Continue with AI directly.
+- Only OPENAI_API_KEY on the server is required; the owner’s key remains private. Retired STORYFLOW_ACCESS_CODE values no longer block readiness. No browser API-key/code inputs or Authorization headers are used.
+- Retained fixed provider/model selection, body/output caps, timeouts, cancellation and per-instance one-active-request/ten-second cooldown guards. Busy public requests include Retry-After. These are not distributed monetary caps.
+- Updated anonymous-request, missing-server-key, provider-secret-isolation, visitor-flow and study/memory tests and setup documentation. No changes to stored stories or the workspace schema.
+
+Validation: 117 Node tests, existing evaluation/pilot checks and 100 Chrome browser scenarios. Live provider acceptance is recorded separately from mocked regression evidence.
+
+---
+
 # v0.14.1 — visible AI continuation after editing
 
 - Continue with AI is now a primary action in the persistent writing bar. Saving an edit points to this next step; saving alone does not submit a paid model request.
