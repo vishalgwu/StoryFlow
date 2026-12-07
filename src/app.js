@@ -367,6 +367,7 @@ $('continue-ai').onclick = () => {
     $('run-status').textContent = 'Enter your private studio access code in AI writing, then choose Continue with AI again. Never enter your OpenAI API key here.';
     revealAIField($('ai-access')); return;
   }
+  revealAIField($('ai-generate'));
   $('ai-generate').click();
 };
 $('ai-mode').onchange = updateControls;
