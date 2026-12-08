@@ -26,7 +26,6 @@ let steering;
 let aiHistory;
 let switchingStory = false;
 let aiConnection = null, aiAbort = null;
-let shownAIProposal = null;
 const libraryEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('storyflow-library') : null;
 if (libraryEvents) libraryEvents.onmessage = event => {
   if (event.data?.type === 'story-deleted' && !writable) {
@@ -54,6 +53,8 @@ function updateControls() {
   $('redo').disabled = !writable || !!working || !editor.redoStack.length;
   $('stop').disabled = !running;
   $('ai-generate').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !aiConnection?.configured;
+  $('ai-generate').textContent = running ? 'Writing…' : $('ai-mode').value === 'rewrite' ? 'Rewrite passage' : 'Write next passage';
+  $('inline-ai-status').textContent = working ? 'Save or cancel your edit first.' : running ? 'Creating your suggestion. Your saved story stays unchanged.' : aiConnection?.configured ? 'Ready · review the suggestion before adding it.' : 'Connection needs attention — open Writing options below.';
   // Keep setup discoverable even when the server is not configured yet.
   $('continue-ai').disabled = !writable || !!working || running || switchingStory || !!review?.controller.active || !!memory?.busy();
   $('generation-mode').textContent = working ? 'Save changes or Cancel edit, then choose Continue with AI for the next passage.' :
@@ -203,9 +204,12 @@ function render() {
 function renderProposal() {
   const output = proposal?.ai ? $('ai-output') : $('sample-output');
   if ($('proposal').parentElement !== output) output.append($('proposal'));
-  if (proposal?.ai && shownAIProposal !== proposal.id) { $('ai-writing').open = true; shownAIProposal = proposal.id; }
   $('proposal').hidden = !proposal; $('preview').textContent = proposal?.text || '';
-  $('proposal-heading').textContent = proposal?.ai ? 'OpenAI writing proposal' : 'Recoverable sample';
+  $('proposal-heading').textContent = proposal?.ai ? 'AI suggestion' : 'Recoverable sample';
+  const run = proposal?.ai ? editor.workspace.aiRuns.find(r => r.id === proposal.id) : null;
+  $('proposal-status').textContent = proposal?.ai ? ({ running: 'Writing the next part…', ready: 'Read it below, then review and add it to your story.', failed: 'This attempt could not finish.', canceled: 'Stopped. Any received text is kept below.', interrupted: 'Interrupted. Your saved story is safe.', stale: 'The story changed. Generate a fresh suggestion.', applied: working ? 'Edit the text in your story, then Save changes to keep it.' : run?.acceptedRevisionIds.length ? 'Saved in your story.' : 'This suggestion has been reviewed.' }[proposal.status] || '') : '';
+  $('proposal-error').hidden = !run?.error;
+  $('proposal-error').textContent = run?.error || '';
   $('keep').hidden = !!proposal?.ai; $('ai-apply').hidden = !proposal?.ai;
   $('sample-context').hidden = !proposal?.context;
   $('proposal-steering').hidden = !proposal?.ai?.steering;
@@ -360,9 +364,10 @@ function revealAIField(field) {
 }
 $('continue-ai').onclick = () => {
   if ($('continue-ai').disabled) return;
-  $('ai-mode').value = 'continue'; $('ai-writing').open = true; updateControls();
+  $('ai-mode').value = 'continue'; updateControls();
   if (!aiConnection?.configured) { revealAIField($('ai-connection')); return; }
-  revealAIField($('ai-generate'));
+  $('ai-workspace-heading').focus({ preventScroll: true });
+  $('ai-workspace').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   $('ai-generate').click();
 };
 $('ai-mode').onchange = updateControls;

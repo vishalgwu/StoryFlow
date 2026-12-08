@@ -25,12 +25,17 @@ test('a visitor saves an edit and continues it immediately without credentials',
   await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await saved(page);
   await expect(page.locator('#continue-ai')).toBeVisible(); await expect(page.locator('#continue-ai')).toBeEnabled();
   await expect(page.locator('#run-status')).toContainText('Choose Continue with AI');
+  const storyEnd = await page.locator('#paragraphs').boundingBox(), inline = await page.locator('#ai-workspace').boundingBox();
+  expect(inline.y).toBeGreaterThan(storyEnd.y + storyEnd.height);
+  await expect(page.locator('#ai-generate')).toHaveText('Write next passage');
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   await page.locator('#ai-writing > summary').click();
   await page.locator('#ai-mode').selectOption('rewrite');
   await page.locator('#ai-writing > summary').click(); await page.locator('#continue-ai').click();
   await expect(page.locator('#run-status')).toContainText('AI proposal ready'); await saved(page);
   await expect(page.locator('#ai-output #preview')).toBeInViewport();
+  await expect(page.locator('#proposal-heading')).toHaveText('AI suggestion');
+  await expect(page.locator('#ai-writing')).not.toHaveAttribute('open', '');
   expect(calls).toHaveLength(1); expect(calls[0].mode).toBe('continue'); expect(calls[0].draft).toBe(opening);
   await expect(page.getByRole('textbox', { name: 'PASSAGE 1', exact: true })).toHaveValue(opening);
   await page.locator('#ai-apply').click();

@@ -1,3 +1,14 @@
+# v0.16.0 - smoother story cursor and inline AI writing
+
+- The story cursor follows the pointer continuously; a separate insertion marker identifies the selected word. Prose spacing stays fixed until release. Edge scrolling, Escape cancellation, keyboard navigation and reduced-motion behavior remain available.
+- AI writing is visible directly below the story. Add an optional direction and choose Write next passage; rewrites, references and steering stay in Writing options.
+- AI suggestion cards use plain status messages and Review & add to story, with technical generation details behind a disclosure. Acceptance still requires reviewing the edit and choosing Save changes.
+- No storage migration or API credential changes.
+
+Validation: 117 Node tests and existing evaluation/pilot checks; 103 Chrome regression scenarios. The final menu-focus adjustment is covered by targeted cursor/continuation checks: Chrome 11/11, Edge 11/11, WebKit 11/11 and Firefox 10/11. Firefox passed all interaction checks but its full-page narrow-screen axe audit crashed inside frame.evaluate on two attempts; that audit remains unverified in Firefox. Run `npx playwright test --config playwright.cursor.config.js` to reproduce the targeted matrix. No new paid inference was used.
+
+---
+
 # v0.15.0 — public AI demo without visitor credentials
 
 - Removed the private access-code requirement from writing, semantic lookup and the comparison pilot. Visitors can open the live site, save a story opening and choose Continue with AI directly.

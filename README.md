@@ -6,7 +6,7 @@ A local-first writing studio for individual fiction writers: edit safely, explor
 
 ## Project status
 
-**Version: 0.15.0. Goal audit: December 6, 2026.**
+**Version: 0.16.0. UI update: December 7, 2026.**
 
 The editor and local recovery workflows are implemented. The full explainable AI-writing product described in the blueprint is **not finished**. Visual steering controls and a counterbalanced comparison workflow are implemented; an original-story technical pilot is recorded, but live-model and independent-writer outcomes are uncollected, and memory now includes optional embedding retrieval and approved extractive recaps; continuity review remains a conservative local rules engine. There is no measured whole-project completion percentage.
 
@@ -109,13 +109,11 @@ Name, open, compare, rename, archive/reopen and restore branches through the exp
 
 **Quick continuation:** apply your edit with **Save changes**, then choose **Continue with AI** in the writing bar. It opens setup details if the server needs attention, and otherwise immediately starts generation. Once ready, it generates from the current ⊕ cursor; leave the circle at the end to advance the story. Saving an edit does not itself make a paid request.
 
-For directions, references or rewriting, use the expanded controls instead:
+The **AI WRITING** panel is directly below your story. Add an optional direction and choose **Write next passage**. Read the separate **AI suggestion**, choose **Review & add to story**, then edit and **Save changes** to accept it. No scrolling back to the top is required.
 
-1. Move ⊕ to the desired word, or leave it at the end. Open **AI writing · Continue or rewrite**. Visitors need no sign-in or credentials. The circle menu also has **AI writing from here**, which opens the panel without generating yet.
-2. Choose **Continue from story cursor**, or **Rewrite a selected passage** and select the target.
-3. Add directions/references. An empty story can start from a premise in this field; rewriting requires a non-empty passage and directions.
-4. Choose **Generate with OpenAI**. The current draft, prepared branch memory, directions and selected passage are sent to the server and OpenAI.
-5. Read the streamed proposal in the AI panel. If the cursor cut through a passage, reviewing joins the new text to its prefix; at a paragraph boundary it opens a new passage. At the beginning, supply a premise in Directions and references. Rewriting ignores the cursor and uses the selected passage. **Review AI text in editor** opens it as an unapplied edit. Adjust it, then choose **Save changes** or **Cancel edit**.
+For rewrites, references, tone or pace, expand **Writing options**. Choose **Rewrite a selected passage**, select its target and add directions, then choose **Rewrite passage**. Generation details remain available inside the suggestion card.
+
+The story cursor follows your pointer while an insertion caret marks the destination. Story spacing stays fixed during the drag. Release to settle at that word; Escape cancels. Arrow keys and Home/End remain available. At an earlier position, continuation preserves the original ending on its source branch.
 
 Stop attempts to abort the provider request. Failed, interrupted or stale output stays separate and can be exported; it is not automatically saved over your story or replaced by an offline template. A changed prose revision/branch blocks applying a completed stale proposal, including switching away and back while the request runs. The original cursor and join target recover with the proposal; retrying an unchanged cut branch preserves the join target. For an appended continuation, cancel can leave an empty new passage; undo can recover the previous draft.
 

@@ -1,3 +1,11 @@
+# v0.16.0: cursor interaction and inline AI writing
+
+Added browser assertions for continuous pointer tracking within a word, unchanged prose geometry during drag, Escape cancellation, edge autoscroll, and the inline edit-to-continuation workflow. Existing keyboard, stale-proposal, branch safety, recovery and narrow-screen accessibility coverage remains in place. Desktop and 390px mobile previews were visually inspected. UI generation checks use mocked transport and spend no owner API credits.
+
+Validation: 117 Node tests and existing evaluation/pilot checks; 103 Chrome regression scenarios. The final menu-focus adjustment is covered by targeted cursor/continuation checks: Chrome 11/11, Edge 11/11, WebKit 11/11 and Firefox 10/11. Firefox passed all interaction checks but its full-page narrow-screen axe audit crashed inside frame.evaluate on two attempts; that audit remains unverified in Firefox. Run `npx playwright test --config playwright.cursor.config.js` to reproduce the targeted matrix. No new paid inference was used.
+
+---
+
 # v0.15.0: public visitor generation
 
 Visitors no longer supply credentials. Writing and semantic API tests omit Authorization, exercise the installed provider SDK with a fake server key, verify that provider authorization uses only the server key, retain origin/body/timeout/cooldown checks, and reject credential fields in imported records. Browser tests generate continuations from saved edits and use memory/study features without key/code forms.
